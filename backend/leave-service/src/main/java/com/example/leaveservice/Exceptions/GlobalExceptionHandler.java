@@ -1,5 +1,9 @@
 package com.example.leaveservice.Exceptions;
 
+import com.example.leaveservice.Exceptions.AttendanceExceptions.AlreadyCheckedInException;
+import com.example.leaveservice.Exceptions.AttendanceExceptions.AlreadyCheckedOutException;
+import com.example.leaveservice.Exceptions.AttendanceExceptions.InvalidCheckOutTimeException;
+import com.example.leaveservice.Exceptions.AttendanceExceptions.NotCheckedInException;
 import feign.FeignException;
 import jakarta.persistence.EntityNotFoundException;
 import org.slf4j.Logger;
@@ -28,10 +32,16 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(status).body(body);
     }
 
+    @ExceptionHandler({AlreadyCheckedInException.class, NotCheckedInException.class,
+            AlreadyCheckedOutException.class, InvalidCheckOutTimeException.class})
+    public ResponseEntity<Map<String, Object>> handleAttendanceRules(RuntimeException ex) {
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    //FOR TESTING PURPOSES
     @ExceptionHandler(AttendanceException.class)
     public ResponseEntity<Map<String, Object>> handleAttendance(AttendanceException ex) {
-        return build(ex.getStatus(), ex.getMessage());
-    }
+        return build(ex.getStatus(), ex.getMessage());}
 
     @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity<Map<String, Object>> handleNotFound(EntityNotFoundException ex) {
