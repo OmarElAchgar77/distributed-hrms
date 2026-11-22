@@ -1,0 +1,26 @@
+services:
+  leave-service:
+    build:
+      context: ../../backend/leave-service
+      dockerfile: Dockerfile
+    container_name: hrms-leave-service
+    restart: unless-stopped
+    ports:
+      - "8085:8085"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/hrms_leave?useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: ${LEAVE_DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${LEAVE_DB_PASSWORD}
+
+      SPRING_REDIS_HOST: redis
+
+      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/hrms-realm
+      KEYCLOAK_JWK_URI: http://keycloak:8080/realms/hrms-realm/protocol/openid-connect/certs
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    networks:
+      - hrms-network
