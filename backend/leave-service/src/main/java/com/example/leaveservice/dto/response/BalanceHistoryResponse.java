@@ -8,11 +8,6 @@ import java.time.LocalDateTime;
 public record BalanceHistoryResponse(
         Long id,
         Long employeeId,
-        LeaveType type,
-        BigDecimal previousBalance,
-        BigDecimal variation,
-        BigDecimal newBalance,
-        String reason,
-        Long performedBy,
-        LocalDateTime operationDate
+        double variation,
+        String reason
 ) {}

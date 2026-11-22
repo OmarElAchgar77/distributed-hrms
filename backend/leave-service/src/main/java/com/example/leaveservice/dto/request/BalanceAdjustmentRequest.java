@@ -6,6 +6,8 @@ import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 
 public record BalanceAdjustmentRequest(
-        @NotNull BigDecimal variation,   // positive = add days, negative = remove days
-        @NotBlank String reason
+        @NotNull
+        double variation,   // positive = add days, negative = remove days
+        @NotBlank
+        String reason
 ) {}

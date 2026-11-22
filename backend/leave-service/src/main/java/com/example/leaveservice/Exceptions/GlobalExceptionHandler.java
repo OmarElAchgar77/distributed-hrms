@@ -1,9 +1,11 @@
 package com.example.leaveservice.Exceptions;
 
+import com.example.leaveservice.Exceptions.AbsenceExceptions.AbsenceNotFoundException;
 import com.example.leaveservice.Exceptions.AttendanceExceptions.AlreadyCheckedInException;
 import com.example.leaveservice.Exceptions.AttendanceExceptions.AlreadyCheckedOutException;
 import com.example.leaveservice.Exceptions.AttendanceExceptions.InvalidCheckOutTimeException;
 import com.example.leaveservice.Exceptions.AttendanceExceptions.NotCheckedInException;
+import com.example.leaveservice.Exceptions.LeaveBalanceExceptions.InvalidBalanceAdjustmentException;
 import feign.FeignException;
 import jakarta.persistence.EntityNotFoundException;
 import org.slf4j.Logger;
@@ -33,7 +35,9 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({AlreadyCheckedInException.class, NotCheckedInException.class,
-            AlreadyCheckedOutException.class, InvalidCheckOutTimeException.class})
+            AlreadyCheckedOutException.class, InvalidCheckOutTimeException.class,
+            InvalidBalanceAdjustmentException.class, AbsenceNotFoundException.class
+    })
     public ResponseEntity<Map<String, Object>> handleAttendanceRules(RuntimeException ex) {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage());
     }

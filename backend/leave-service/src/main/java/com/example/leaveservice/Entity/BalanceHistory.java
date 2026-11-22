@@ -1,5 +1,6 @@
 package com.example.leaveservice.Entity;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -24,6 +25,7 @@ public class BalanceHistory {
     private String reason;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @JoinColumn(name = "leave_balance_id", nullable = false)
     @ToString.Exclude
     private LeaveBalance leaveBalance;

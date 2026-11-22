@@ -1,21 +1,22 @@
 package com.example.leaveservice.dto.request;
 
 import com.example.leaveservice.Entity.Enums.LeaveType;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
-
 public record LeaveRequestDto(
 
-        @NotNull
-        LeaveType type,
+        @NotNull(message = "Leave type is required")
+        LeaveType leaveType,
 
-        @NotNull
+        @NotNull(message = "Start date is required")
         LocalDate startDate,
 
-        @NotNull
+        @NotNull(message = "End date is required")
         LocalDate endDate,
 
+        @NotBlank(message = "Reason is required")
         String reason
-) {
-}
+
+) {}

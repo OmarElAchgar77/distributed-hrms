@@ -10,4 +10,8 @@ import java.util.Optional;
 public interface LeaveBalanceRepository extends JpaRepository<LeaveBalance, Long> {
 
        Optional<LeaveBalance> findByEmployeeIdAndYear(Long employeeId, Integer year);
+
+       boolean existsByEmployeeId(Long employeeId);
+
+       boolean existsByEmployeeIdAndYear(Long employeeId, Integer year);
 }
