@@ -10,12 +10,15 @@ import com.example.leaveservice.Exceptions.AttendanceExceptions.NotCheckedInExce
 import com.example.leaveservice.Mapper.AttendanceMapper;
 import com.example.leaveservice.Repository.AttendanceRepository;
 import com.example.leaveservice.Repository.AttendanceSpecification;
+import com.example.leaveservice.config.Security.SecurityUtils;
 import com.example.leaveservice.dto.response.AttendanceResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -123,9 +126,18 @@ public class AttendanceServiceImp implements AttendanceService {
     // Attendance records of a specific employee
     @Override
     @Transactional(readOnly = true)
-    public Page<AttendanceResponse> getAttendancesByEmployeeId(
-            Long employeeId,
-            Pageable pageable) {
+    public Page<AttendanceResponse> getAttendancesByEmployeeId(Long employeeId, Pageable pageable) {
+
+        if (!SecurityUtils.isHrAdmin()) {
+            Long managerId = employeeRestClient.getCurrentEmployee().id();
+
+            boolean inTeam = employeeRestClient.getTeam(managerId).stream()
+                    .anyMatch(member -> member.id().equals(employeeId));
+
+            if (!inTeam) {
+                throw new AccessDeniedException("This employee is not in your team");
+            }
+        }
 
         return attendanceRepository
                 .findByEmployeeId(employeeId, pageable)
