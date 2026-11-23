@@ -3,6 +3,7 @@ package com.example.leaveservice.config.Security;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -10,15 +11,20 @@ import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity(prePostEnabled = true)
 public class SecurityConfig {
-
+    private JwtAuthConverter jwtAuthConverter;
+    SecurityConfig(JwtAuthConverter jwtAuthConverter) {
+        this.jwtAuthConverter= jwtAuthConverter;
+    }
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity httpSecurity) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception {
         return httpSecurity.
-                csrf(csrf -> csrf.disable()).
-                sessionManagement(sm->sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll()
-                )
+                csrf(cs -> cs.disable()).
+                sessionManagement(sm->sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS)).
+                authorizeHttpRequests(auth -> auth.anyRequest().authenticated()).
+                oauth2ResourceServer(o2->o2.jwt(jwtConfigurer ->
+                        jwtConfigurer.jwtAuthenticationConverter(jwtAuthConverter)))
                 .build();
     }
 }

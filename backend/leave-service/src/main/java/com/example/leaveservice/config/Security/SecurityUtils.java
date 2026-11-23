@@ -14,7 +14,7 @@ public final class SecurityUtils {
         if (authentication == null) return false;
 
         return authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_" + role));
+                .anyMatch(a -> a.getAuthority().equals(role));
     }
 
     public static boolean isHrAdmin()  { return hasRole("HR_ADMIN"); }
