@@ -29,6 +29,10 @@ public class LeaveBalance {
     @Builder.Default
     private Double daysUsed = 0.0;
 
+    //  L'OPTIMISTIC LOCKING
+    @Version
+    private Long version;
+
     @Column(nullable = false)
     private Double remainingBalance;
 
