@@ -14,6 +14,7 @@ import com.example.leaveservice.dto.response.LeaveBalanceResponse;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -24,7 +25,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
-
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class LeaveBalanceServiceImp implements LeaveBalanceService {
@@ -89,6 +90,7 @@ public class LeaveBalanceServiceImp implements LeaveBalanceService {
         int currentYear = getCurrentYear();
 
         if (leaveBalanceRepository.existsByEmployeeIdAndYear(employeeId, currentYear)) {
+            log.warn("Leave balance already initialized for employee {}", employeeId);
             return;
         }
 
