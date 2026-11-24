@@ -18,5 +18,23 @@ spring:
         "[spring.json.trusted.packages]": com.example.leaveservice.dto.EmployeeDTO
         "[spring.json.use.type.headers]": false
 
-    listener:
-      ack-mode: record
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 2
+        registerHealthIndicator: true
+
+  retry:
+    instances:
+      employeeRead:
+        maxAttempts: 2
+        waitDuration: 500ms
+        retryExceptions:
+          - feign.RetryableException
+

@@ -1,8 +1,7 @@
 package com.example.leaveservice.Service.AttendanceService;
 
-import com.example.leaveservice.Client.EmployeeRestClient;
+import com.example.leaveservice.Client.CircuitBreakerFallBack.EmployeeClientService;
 import com.example.leaveservice.Entity.Attendance;
-import com.example.leaveservice.Exceptions.AttendanceException;
 import com.example.leaveservice.Exceptions.AttendanceExceptions.AlreadyCheckedInException;
 import com.example.leaveservice.Exceptions.AttendanceExceptions.AlreadyCheckedOutException;
 import com.example.leaveservice.Exceptions.AttendanceExceptions.InvalidCheckOutTimeException;
@@ -16,11 +15,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -28,95 +26,71 @@ import java.time.ZoneId;
 
 @Service
 @RequiredArgsConstructor
-@Transactional
 public class AttendanceServiceImp implements AttendanceService {
 
     private final AttendanceRepository attendanceRepository;
-    private final EmployeeRestClient employeeRestClient;
+    private final EmployeeClientService employeeClientService;
+    private final TransactionTemplate transactionTemplate;
     private static final ZoneId ZONE = ZoneId.of("Africa/Casablanca");
     // CHECK-IN
     @Override
     public AttendanceResponse checkIn() {
+        // 1. Appel HTTP  (sans transaction DB)
+        Long employeeId = employeeClientService.getCurrentEmployee().id();
 
-        Long employeeId =
-                employeeRestClient.getCurrentEmployee().id();
+        // 2 transaction s'ouvre ici et se ferme automatiquement à la fin de l'exécution du code dans le bloc execute()
+        return transactionTemplate.execute(status -> {
+            LocalDate today = LocalDate.now(ZONE);
+            LocalTime now = LocalTime.now(ZONE);
 
-        LocalDate today = LocalDate.now(
-                ZONE
-        );
+            if (attendanceRepository.findByEmployeeIdAndDate(employeeId, today).isPresent()) {
+                throw new AlreadyCheckedInException();
+            }
 
-        LocalTime now = LocalTime.now(
-                ZONE
-        );
+            Attendance attendance = Attendance.builder()
+                    .employeeId(employeeId)
+                    .date(today)
+                    .checkInTime(now)
+                    .build();
 
-        // Verified if a attendance record already exists for today
-        if (attendanceRepository
-                .findByEmployeeIdAndDate(employeeId, today)
-                .isPresent()) {
-            throw new AlreadyCheckedInException();
-        }
-
-        // Create a new attendance record for today
-        Attendance attendance = Attendance.builder()
-                .employeeId(employeeId)
-                .date(today)
-                .checkInTime(now)
-                .build();
-
-        Attendance savedAttendance =
-                attendanceRepository.save(attendance);
-
-        return AttendanceMapper.toDto(savedAttendance);
+            Attendance savedAttendance = attendanceRepository.save(attendance);
+            return AttendanceMapper.toDto(savedAttendance);
+        });
     }
 
     // CHECK-OUT
     @Override
     public AttendanceResponse checkOut() {
 
-        Long employeeId =
-                employeeRestClient.getCurrentEmployee().id();
+        Long employeeId = employeeClientService.getCurrentEmployee().id();
 
-        LocalDate today = LocalDate.now(
-                ZONE
-        );
+        // 2 Transaction DB
+        return transactionTemplate.execute(status -> {
+            LocalDate today = LocalDate.now(ZONE);
+            LocalTime now = LocalTime.now(ZONE);
 
-        LocalTime now = LocalTime.now(
-                ZONE
-        );
+            Attendance attendance = attendanceRepository
+                    .findByEmployeeIdAndDate(employeeId, today)
+                    .orElseThrow(NotCheckedInException::new);
 
-        // Retrieve the attendance record for today
-        Attendance attendance = attendanceRepository
-                .findByEmployeeIdAndDate(employeeId, today)
-                .orElseThrow(() -> new NotCheckedInException());
+            if (attendance.getCheckOutTime() != null) {
+                throw new AlreadyCheckedOutException();
+            }
 
-        // Verify if the checkout time is already recorded
-        if (attendance.getCheckOutTime() != null) {
-            throw new AlreadyCheckedOutException();
-        }
+            if (now.isBefore(attendance.getCheckInTime())) {
+                throw new InvalidCheckOutTimeException();
+            }
 
-        // Verify if the checkout time is after the check-in time
-        if (now.isBefore(attendance.getCheckInTime())) {
-            throw new InvalidCheckOutTimeException();
-        }
-
-        // Record the checkout time
-        attendance.setCheckOutTime(now);
-
-        // Save the updated attendance record @PreUpdate
-        Attendance updatedAttendance =
-                attendanceRepository.save(attendance);
-
-        return AttendanceMapper.toDto(updatedAttendance);
+            attendance.setCheckOutTime(now);
+            Attendance updatedAttendance = attendanceRepository.save(attendance);
+            return AttendanceMapper.toDto(updatedAttendance);
+        });
     }
 
     // My ATTENDANCES
     @Override
-    @Transactional(readOnly = true)
-    public Page<AttendanceResponse> getMyAttendances(
-            Pageable pageable) {
-
-        Long employeeId =
-                employeeRestClient.getCurrentEmployee().id();
+    public Page<AttendanceResponse> getMyAttendances(Pageable pageable) {
+        Long employeeId = employeeClientService.getCurrentEmployee().id();
 
         return attendanceRepository
                 .findByEmployeeId(employeeId, pageable)
@@ -125,13 +99,12 @@ public class AttendanceServiceImp implements AttendanceService {
 
     // Attendance records of a specific employee
     @Override
-    @Transactional(readOnly = true)
     public Page<AttendanceResponse> getAttendancesByEmployeeId(Long employeeId, Pageable pageable) {
-
+        // Les appels HTTP passes les premiers
         if (!SecurityUtils.isHrAdmin()) {
-            Long managerId = employeeRestClient.getCurrentEmployee().id();
+            Long managerId = employeeClientService.getCurrentEmployee().id();
 
-            boolean inTeam = employeeRestClient.getTeam(managerId).stream()
+            boolean inTeam = employeeClientService.getTeam(managerId).stream()
                     .anyMatch(member -> member.id().equals(employeeId));
 
             if (!inTeam) {
@@ -139,6 +112,7 @@ public class AttendanceServiceImp implements AttendanceService {
             }
         }
 
+        // Select
         return attendanceRepository
                 .findByEmployeeId(employeeId, pageable)
                 .map(AttendanceMapper::toDto);
@@ -146,7 +120,7 @@ public class AttendanceServiceImp implements AttendanceService {
 
     // ALL ATTENDANCE RECORDS WITH FILTERS
     @Override
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true) // sans appel http donc transaction 100%
     public Page<AttendanceResponse> getAllAttendances(
             LocalDate date,
             Long employeeId,

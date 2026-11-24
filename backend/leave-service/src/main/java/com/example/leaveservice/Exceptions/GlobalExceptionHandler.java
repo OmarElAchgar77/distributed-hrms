@@ -6,12 +6,15 @@ import com.example.leaveservice.Exceptions.AttendanceExceptions.AlreadyCheckedOu
 import com.example.leaveservice.Exceptions.AttendanceExceptions.InvalidCheckOutTimeException;
 import com.example.leaveservice.Exceptions.AttendanceExceptions.NotCheckedInException;
 import com.example.leaveservice.Exceptions.LeaveBalanceExceptions.InvalidBalanceAdjustmentException;
+import com.example.leaveservice.Exceptions.OptimisticLockingException.ErrorResponse;
+import com.example.leaveservice.Exceptions.ServiceUnavailableException.ServiceUnavailableException;
 import feign.FeignException;
 import jakarta.persistence.EntityNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -72,4 +75,17 @@ public class GlobalExceptionHandler {
         log.error("Unexpected error", ex);
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error");
     }
+
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ResponseEntity<Map<String, Object>> handleServiceUnavailable(
+            ServiceUnavailableException ex) {
+
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Map.of(
+                        "status", 503,
+                        "message", ex.getMessage()
+                ));
+    }
+
 }
