@@ -22,7 +22,10 @@ public class SecurityConfig {
         return httpSecurity.
                 csrf(cs -> cs.disable()).
                 sessionManagement(sm->sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS)).
-                authorizeHttpRequests(auth -> auth.anyRequest().authenticated()).
+                authorizeHttpRequests(auth -> auth.
+                        requestMatchers(HttpMethod.GET,"/actuator/*").permitAll().
+                        anyRequest().
+                        authenticated()).
                 oauth2ResourceServer(o2->o2.jwt(jwtConfigurer ->
                         jwtConfigurer.jwtAuthenticationConverter(jwtAuthConverter)))
                 .build();

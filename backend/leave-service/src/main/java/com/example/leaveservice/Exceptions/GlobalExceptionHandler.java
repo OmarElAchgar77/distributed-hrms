@@ -88,4 +88,9 @@ public class GlobalExceptionHandler {
                 ));
     }
 
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorResponse> handleOptimisticLock(ObjectOptimisticLockingFailureException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT) // 409 Conflict
+                .body(new ErrorResponse("Data was already updated by another request. Please refresh."));
+    }
 }

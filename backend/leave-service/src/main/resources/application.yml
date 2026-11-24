@@ -38,3 +38,8 @@ resilience4j:
         retryExceptions:
           - feign.RetryableException
 
+management:
+    endpoints:
+        web:
+            exposure:
+                include: health, metrics, circuitbreakers

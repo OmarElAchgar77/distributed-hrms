@@ -30,6 +30,10 @@ public class Attendance {
     /** Work duration in hours */
     private Double workDuration;
 
+    // OPTIMISTIC LOCKING
+    @Version
+    private Long version;
+
     @PrePersist @PreUpdate
     void calculateDuration() {
         if (checkInTime != null && checkOutTime != null) {
