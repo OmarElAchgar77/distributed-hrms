@@ -32,6 +32,14 @@ public class EmployeeClientService {
         return employeeReadClient.getTeam(managerId);
     }
 
+    @CircuitBreaker(
+            name = "employeeService",
+            fallbackMethod = "activeEmployeesFallback"
+    )
+    public   List<EmployeeResponseDto> getActiveEmployees(){
+        return  employeeReadClient.getActiveEmployees();
+    }
+
     private EmployeeResponseDto employeeFallback(Throwable ex) {
         throw new ServiceUnavailableException(
                 "Employee Service is temporarily unavailable"
@@ -44,4 +52,11 @@ public class EmployeeClientService {
                 "Unable to retrieve team information"
         );
     }
+
+    private List<EmployeeResponseDto> activeEmployeesFallback(Throwable ex) {
+        throw new ServiceUnavailableException(
+                "Unable to retrieve active employees"
+        );
+    }
+
 }

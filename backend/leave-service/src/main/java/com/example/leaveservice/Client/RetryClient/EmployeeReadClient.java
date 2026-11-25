@@ -23,4 +23,9 @@ public class EmployeeReadClient {
     public List<EmployeeResponseDto> getTeam(Long managerId) {
         return employeeRestClient.getTeam(managerId);
     }
+
+    @Retry(name = "employeeRead")
+    public List<EmployeeResponseDto> getActiveEmployees() {
+        return employeeRestClient.getActiveEmployees();
+    }
 }
