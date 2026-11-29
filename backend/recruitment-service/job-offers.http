@@ -1,0 +1,46 @@
+### Créer une offre (remplace la date par une date future)
+POST http://localhost:8083/api/job-offers
+Content-Type: application/json
+
+{
+  "title": "Stage Java Spring Boot",
+  "description": "Stage de 6 mois",
+  "category": "IT",
+  "educationLevel": "MASTER",
+  "requiredExperience": "0-1 an",
+  "duration": "6 mois",
+  "numberOfPositions": 2,
+  "deadline": "2027-06-30",
+  "createdById": 1,
+  "managerId": 2,
+  "skills": ["Java", "Spring Boot", "MySQL"]
+}
+
+### Lister
+GET http://localhost:8083/api/job-offers?page=0&size=10
+
+### Lister seulement les publiées
+GET http://localhost:8083/api/job-offers?status=PUBLISHED
+
+### Détails
+GET http://localhost:8083/api/job-offers/1
+
+### Modifier
+PUT http://localhost:8083/api/job-offers/1
+Content-Type: application/json
+
+{
+  "title": "Stage Java Spring Boot (modifié)",
+  "numberOfPositions": 3,
+  "deadline": "2027-07-15",
+  "skills": ["Java", "Docker"]
+}
+
+### Publier
+PATCH http://localhost:8083/api/job-offers/1/status
+Content-Type: application/json
+
+{ "status": "PUBLISHED" }
+
+### Supprimer (échoue si non DRAFT)
+DELETE http://localhost:8083/api/job-offers/1
