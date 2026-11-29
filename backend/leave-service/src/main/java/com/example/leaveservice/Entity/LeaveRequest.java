@@ -3,9 +3,8 @@ package com.example.leaveservice.Entity;
 import com.example.leaveservice.Entity.Enums.LeaveStatus;
 import com.example.leaveservice.Entity.Enums.LeaveType;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
+
 
 import java.time.LocalDate;
 
@@ -13,6 +12,8 @@ import java.time.LocalDate;
 @Table(name = "leave_request")
 @Getter
 @Setter
+@Builder
+@AllArgsConstructor
 @NoArgsConstructor
 public class LeaveRequest {
 
@@ -41,4 +42,7 @@ public class LeaveRequest {
     private String decisionComment;
 
     private Long validatedByEmployeeId;
+
+    @Version
+    private Long version;
 }

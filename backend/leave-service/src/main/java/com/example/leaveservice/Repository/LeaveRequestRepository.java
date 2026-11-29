@@ -3,6 +3,8 @@ package com.example.leaveservice.Repository;
 import com.example.leaveservice.Entity.Enums.LeaveStatus;
 import com.example.leaveservice.Entity.LeaveRequest;
 import feign.Param;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -16,15 +18,15 @@ import java.util.Set;
 public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, Long> {
 
     // Get requests of one employee
-    List<LeaveRequest> findByEmployeeIdOrderByRequestDateDesc(
-            Long employeeId
-    );
+    Page<LeaveRequest> findByEmployeeIdOrderByRequestDateDesc(
+            Long employeeId, Pageable pageable
+            );
 
     // Get all requests
-    List<LeaveRequest> findAllByOrderByRequestDateDesc();
+    Page<LeaveRequest> findAllByOrderByRequestDateDesc(Pageable pageable);
 
-    List<LeaveRequest> findByEmployeeIdInOrderByRequestDateDesc(
-            Collection<Long> employeeIds
+    Page<LeaveRequest> findByEmployeeIdInOrderByRequestDateDesc(
+            Collection<Long> employeeIds, Pageable pageable
     );
     Boolean existsByEmployeeIdAndStatusInAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
             Long employeeId,
