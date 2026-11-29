@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -18,8 +19,9 @@ public class AbsenceControllerImp implements AbsenceController {
 
     private final AbsenceService absenceService;
 
-    // GET ALL ABSENCES
+    // GET ALL ABSENCES : RH uniquement
     @GetMapping
+    @PreAuthorize("hasAuthority('RH_ADMIN')")
     public ResponseEntity<Page<AbsenceResponse>> getAllAbsences(
             Pageable pageable) {
 
@@ -29,6 +31,7 @@ public class AbsenceControllerImp implements AbsenceController {
     }
 
     // GET ABSENCE BY ID
+    @PreAuthorize("hasAnyAuthority('RH_ADMIN', 'MANAGER', 'EMPLOYEE')")
     @GetMapping("/{id}")
     public ResponseEntity<AbsenceResponse> getAbsenceById(
             @PathVariable Long id) {
@@ -40,6 +43,7 @@ public class AbsenceControllerImp implements AbsenceController {
 
     // JUSTIFY ABSENCE
     @PatchMapping("/{id}/justification")
+    @PreAuthorize("hasAnyAuthority('RH_ADMIN', 'MANAGER', 'EMPLOYEE')")
     public ResponseEntity<AbsenceResponse> justifyAbsence(
             @PathVariable Long id,
             @Valid @RequestBody AbsenceJustificationRequest request) {
@@ -50,6 +54,7 @@ public class AbsenceControllerImp implements AbsenceController {
     }
 
     @GetMapping("/my-absences")
+    @PreAuthorize("hasAnyAuthority('RH_ADMIN', 'MANAGER', 'EMPLOYEE')")
     @Override
     public ResponseEntity<Page<AbsenceResponse>> getMyAbsences(Pageable pageable) {
         return ResponseEntity.ok(absenceService.getMyAbsences(pageable));

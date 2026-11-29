@@ -7,7 +7,7 @@ import com.example.leaveservice.dto.response.LeaveResponseDto;
 import java.math.BigDecimal;
 import java.time.temporal.ChronoUnit;
 
-public class LeaveMapper {
+public class LeaveRequestMapper {
 
     // DTO -> Entity
     public static LeaveRequest toEntity(LeaveRequestDto dto) {
@@ -16,7 +16,7 @@ public class LeaveMapper {
 
         request.setStartDate(dto.startDate());
         request.setEndDate(dto.endDate());
-        request.setLeaveType(dto.type());
+        request.setLeaveType(dto.leaveType());
         request.setReason(dto.reason());
 
         return request;

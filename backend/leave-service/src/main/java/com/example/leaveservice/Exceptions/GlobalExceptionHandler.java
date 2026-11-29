@@ -5,7 +5,9 @@ import com.example.leaveservice.Exceptions.AttendanceExceptions.AlreadyCheckedIn
 import com.example.leaveservice.Exceptions.AttendanceExceptions.AlreadyCheckedOutException;
 import com.example.leaveservice.Exceptions.AttendanceExceptions.InvalidCheckOutTimeException;
 import com.example.leaveservice.Exceptions.AttendanceExceptions.NotCheckedInException;
+import com.example.leaveservice.Exceptions.LeaveBalanceExceptions.InsufficientLeaveBalanceException;
 import com.example.leaveservice.Exceptions.LeaveBalanceExceptions.InvalidBalanceAdjustmentException;
+import com.example.leaveservice.Exceptions.LeaveRequestOverlapException.LeaveRequestOverlapException;
 import com.example.leaveservice.Exceptions.OptimisticLockingException.ErrorResponse;
 import com.example.leaveservice.Exceptions.ServiceUnavailableException.ServiceUnavailableException;
 import feign.FeignException;
@@ -37,9 +39,16 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(status).body(body);
     }
 
+
+    @ExceptionHandler(LeaveRequestOverlapException.class)
+    public ResponseEntity<Map<String, Object>> handleLeaveOverlap(LeaveRequestOverlapException ex) {
+        return build(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
     @ExceptionHandler({AlreadyCheckedInException.class, NotCheckedInException.class,
             AlreadyCheckedOutException.class, InvalidCheckOutTimeException.class,
-            InvalidBalanceAdjustmentException.class, AbsenceNotFoundException.class
+            InvalidBalanceAdjustmentException.class, AbsenceNotFoundException.class,
+            InsufficientLeaveBalanceException.class
     })
     public ResponseEntity<Map<String, Object>> handleAttendanceRules(RuntimeException ex) {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage());
