@@ -5,6 +5,14 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      properties:
+        "[spring.json.type.mapping]": >
+          leaveRequested:com.example.leaveservice.Kafka.Event.LeaveRequestedEvent,
+          leaveApproved:com.example.leaveservice.Kafka.Event.LeaveApprovedEvent,
+          leaveRejected:com.example.leaveservice.Kafka.Event.LeaveRejectedEvent,
+          leaveCancelled:com.example.leaveservice.Kafka.Event.LeaveCancelledEvent,
+          balanceUpdated:com.example.leaveservice.Kafka.Event.LeaveBalanceUpdatedEvent,
+          absenceRecorded:com.example.leaveservice.Kafka.Event.AbsenceRecordedEvent
 
     consumer:
       group-id: leave-service-group

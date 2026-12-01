@@ -2,9 +2,12 @@ package com.example.leaveservice.Service.LeaveRequestService;
 
 import com.example.leaveservice.Client.CircuitBreakerFallBack.EmployeeClientService;
 import com.example.leaveservice.Client.EmployeeRestClient;
+import com.example.leaveservice.Entity.Absence;
 import com.example.leaveservice.Entity.Enums.LeaveStatus;
 import com.example.leaveservice.Entity.LeaveRequest;
 import com.example.leaveservice.Exceptions.LeaveRequestOverlapException.LeaveRequestOverlapException;
+import com.example.leaveservice.Kafka.Event.*;
+import com.example.leaveservice.Kafka.Producer.LeaveEventProducer;
 import com.example.leaveservice.Mapper.LeaveRequestMapper;
 import com.example.leaveservice.Repository.LeaveRequestRepository;
 import com.example.leaveservice.Service.LeaveBalanceService.LeaveBalanceService;
@@ -37,19 +40,20 @@ public class LeaveRequestServiceImp implements LeaveRequestService {
     private final EmployeeClientService employeeClientService;
     private final TransactionTemplate transactionTemplate;
     private final LeaveRequestValidator leaveRequestValidator;
+    private final LeaveEventProducer leaveEventProducer;
     private static final ZoneId ZONE_ID = ZoneId.of("Africa/Casablanca");
 
     // CREATE REQUEST
     @Override
     public LeaveResponseDto createRequest(LeaveRequestDto request) {
         // 1. Validation Fail-Fast AVANT tout appel réseau ou DB
-        leaveRequestValidator.validateDates(request);;
+        leaveRequestValidator.validateDates(request);
 
         // 2. Appel HTTP isolé (sans transaction DB ouverte)
         Long employeeId = getCurrentEmployeeId();
 
         // 3. Transaction DB courte pour la vérification et la sauvegarde
-        return transactionTemplate.execute(status -> {
+        LeaveResponseDto response = transactionTemplate.execute(status -> {
             List<LeaveStatus> blockingStatuses = List.of(
                     LeaveStatus.PENDING,
                     LeaveStatus.APPROVED
@@ -81,7 +85,24 @@ public class LeaveRequestServiceImp implements LeaveRequestService {
 
             return LeaveRequestMapper.toDto(leaveRequestRepository.save(leaveRequest));
         });
+
+        // 4. Publication Kafka APRÈS le commit en base de données
+        if (response != null) {
+            leaveEventProducer.publishLeaveEvent(
+                    employeeId,
+                    new LeaveRequestedEvent(
+                            response.id(),
+                            employeeId,
+                            response.type(),
+                            response.startDate(),
+                            response.endDate()
+                    )
+            );
+        }
+
+        return response;
     }
+
 
     // GET ALL REQUESTS ACCORDING TO ROLE
     @Override
@@ -173,25 +194,21 @@ public class LeaveRequestServiceImp implements LeaveRequestService {
     }
 
 
-    // APPROVE REQUEST
     @Override
     public LeaveResponseDto approveRequest(Long id) {
-
         LeaveRequest request = findRequestById(id);
-
-        // 2. Vérifier permissions + récupérer validatorId
         Long validatorId = leaveRequestValidator.validateCanManageAndGetValidatorId(request);
 
-        // 3. Transaction DB courte pour la mise à jour atomique
-        return transactionTemplate.execute(status -> {
-
+        // Transaction DB courte
+        ApprovalContext context = transactionTemplate.execute(status -> {
             LeaveRequest managedRequest = findRequestById(id);
 
             if (managedRequest.getStatus() != LeaveStatus.PENDING) {
                 throw new LeaveRequestOverlapException("Only pending requests can be approved");
             }
 
-            leaveBalanceService.deductLeaveBalance(managedRequest);
+            // 1. Déduire le solde et récupérer l'event prêt
+            LeaveBalanceUpdatedEvent balanceEvent = leaveBalanceService.deductLeaveBalance(managedRequest);
 
             managedRequest.setStatus(LeaveStatus.APPROVED);
             managedRequest.setDecisionDate(LocalDate.now(ZONE_ID));
@@ -200,27 +217,64 @@ public class LeaveRequestServiceImp implements LeaveRequestService {
 
             LeaveRequest updatedRequest = leaveRequestRepository.save(managedRequest);
 
-            // 3. Créer automatiquement l'absence justifiée liée à cette demande
-            leaveRequestValidator.createAbsenceFromApprovedLeave(updatedRequest);
+            // 2. Créer l'absence et récupérer l'entité sauvegardée
+            Absence savedAbsence = leaveRequestValidator.createAbsenceFromApprovedLeave(updatedRequest);
 
-            return LeaveRequestMapper.toDto(updatedRequest);
+            return new ApprovalContext(
+                    LeaveRequestMapper.toDto(updatedRequest),
+                    balanceEvent,
+                    savedAbsence
+            );
         });
+
+        // Publication Kafka APRÈS le commit en base de données
+        if (context != null) {
+            LeaveResponseDto response = context.response();
+
+            // Topic 1 : hrms.leave.events -> LeaveApprovedEvent
+            leaveEventProducer.publishLeaveEvent(
+                    response.employeeId(),
+                    new LeaveApprovedEvent(
+                            response.id(),
+                            response.employeeId(),
+                            validatorId,
+                            response.startDate(),
+                            response.endDate()
+                    )
+            );
+
+            // Topic 2 : hrms.leave-balance.events -> LeaveBalanceUpdatedEvent
+            if (context.balanceEvent() != null) {
+                leaveEventProducer.publishLeaveBalanceEvent(context.balanceEvent());
+            }
+
+            // Topic 3 : hrms.attendance.events -> AbsenceRecordedEvent
+            Absence absence = context.absence();
+            leaveEventProducer.publishAttendanceOrAbsenceEvent(
+                    absence.getEmployeeId(),
+                    new AbsenceRecordedEvent(
+                            absence.getId(),
+                            absence.getEmployeeId(),
+                            absence.getStartDate(),
+                            absence.getAbsenceType()
+                    )
+            );
+        }
+
+        return context != null ? context.response() : null;
     }
 
     // REJECT REQUEST
     @Override
     public LeaveResponseDto rejectRequest(Long id, String reason) {
-
         if (reason == null || reason.isBlank()) {
             throw new IllegalArgumentException("Rejection reason is required");
         }
 
-        // 2. Lecture + Vérification permissions via HTTP AVANT la transaction DB
         LeaveRequest request = findRequestById(id);
         Long validatorId = leaveRequestValidator.validateCanManageAndGetValidatorId(request);
 
-        // 3. Transaction DB courte pour la mise à jour
-        return transactionTemplate.execute(status -> {
+        LeaveResponseDto response = transactionTemplate.execute(status -> {
             LeaveRequest managedRequest = findRequestById(id);
 
             if (managedRequest.getStatus() != LeaveStatus.PENDING) {
@@ -234,6 +288,20 @@ public class LeaveRequestServiceImp implements LeaveRequestService {
 
             return LeaveRequestMapper.toDto(leaveRequestRepository.save(managedRequest));
         });
+
+        if (response != null) {
+            leaveEventProducer.publishLeaveEvent(
+                    response.employeeId(),
+                    new LeaveRejectedEvent(
+                            response.id(),
+                            response.employeeId(),
+                            validatorId,
+                            reason
+                    )
+            );
+        }
+
+        return response;
     }
 
 
@@ -244,9 +312,7 @@ public class LeaveRequestServiceImp implements LeaveRequestService {
         // 1. Get current employee
         Long employeeId = getCurrentEmployeeId();
 
-        return transactionTemplate.execute(
-                status -> {
-                    // 2. Find request
+        LeaveResponseDto response = transactionTemplate.execute(status -> {
                     LeaveRequest request = findRequestById(id);
 
                     // 3. Verify ownership
@@ -266,12 +332,21 @@ public class LeaveRequestServiceImp implements LeaveRequestService {
                     // 5. Update status
                     request.setStatus(LeaveStatus.CANCELLED);
 
-                    // 6. Save
-                    LeaveRequest updated =
-                            leaveRequestRepository.save(request);
-                    return LeaveRequestMapper.toDto(updated);
-                }
-        );
+            return LeaveRequestMapper.toDto(leaveRequestRepository.save(request));
+        });
+
+        if (response != null) {
+            leaveEventProducer.publishLeaveEvent(
+                    employeeId,
+                    new LeaveCancelledEvent(
+                            response.id(),
+                            employeeId,
+                            "Cancelled by employee"
+                    )
+            );
+        }
+
+        return response;
     }
 
 
@@ -292,6 +367,12 @@ public class LeaveRequestServiceImp implements LeaveRequestService {
                 .getCurrentEmployee()
                 .id();
     }
+    // APPROVE REQUEST
+    private record ApprovalContext(
+            LeaveResponseDto response,
+            LeaveBalanceUpdatedEvent balanceEvent,
+            Absence absence
+    ) {}
 
 }
 

@@ -6,6 +6,8 @@ import com.example.leaveservice.Entity.Absence;
 import com.example.leaveservice.Entity.Enums.AbsenceType;
 import com.example.leaveservice.Entity.Enums.LeaveStatus;
 import com.example.leaveservice.Exceptions.AbsenceExceptions.AbsenceNotFoundException;
+import com.example.leaveservice.Kafka.Event.AbsenceRecordedEvent;
+import com.example.leaveservice.Kafka.Producer.LeaveEventProducer;
 import com.example.leaveservice.Mapper.AbsenceMapper;
 import com.example.leaveservice.Repository.AbsenceRepository;
 import com.example.leaveservice.Repository.AttendanceRepository;
@@ -37,6 +39,7 @@ public class AbsenceServiceImp implements AbsenceService {
     private final AttendanceRepository attendanceRepository;
     private final LeaveRequestRepository leaveRequestRepository;
     private final TransactionTemplate transactionTemplate;
+    private final LeaveEventProducer leaveEventProducer;
 
     // GET ALL ABSENCES
     @Override
@@ -123,8 +126,8 @@ public class AbsenceServiceImp implements AbsenceService {
             return;
         }
 
-        // 2. Transaction DB courte avec requêtes groupées (évite le N+1)
-        transactionTemplate.executeWithoutResult(status -> {
+        // Transaction DB courte : retourne la liste sauvegardée (avec les IDs générés)
+        List<Absence> savedAbsences = transactionTemplate.execute(status -> {
             Set<Long> presentEmployeeIds = attendanceRepository.findEmployeeIdsPresentOnDate(date);
             Set<Long> onLeaveEmployeeIds = leaveRequestRepository.findEmployeeIdsOnApprovedLeave(date, LeaveStatus.APPROVED);
             Set<Long> alreadyAbsentIds = absenceRepository.findEmployeeIdsAbsentOnDate(date);
@@ -143,9 +146,23 @@ public class AbsenceServiceImp implements AbsenceService {
                             .build())
                     .toList();
 
-            if (!absencesToCreate.isEmpty()) {
-                absenceRepository.saveAll(absencesToCreate);
-            }
+            return absencesToCreate.isEmpty()
+                    ? List.of()
+                    : absenceRepository.saveAll(absencesToCreate);
         });
-    }
-}
+
+        // 4. Publication Kafka APRÈS le commit en base de données
+        if (savedAbsences != null && !savedAbsences.isEmpty()) {
+            savedAbsences.forEach(absence ->
+                    leaveEventProducer.publishAttendanceOrAbsenceEvent(
+                            absence.getEmployeeId(),
+                            new AbsenceRecordedEvent(
+                                    absence.getId(),
+                                    absence.getEmployeeId(),
+                                    absence.getStartDate(),
+                                    absence.getAbsenceType()
+                            )
+                    )
+            );
+        }
+    }}

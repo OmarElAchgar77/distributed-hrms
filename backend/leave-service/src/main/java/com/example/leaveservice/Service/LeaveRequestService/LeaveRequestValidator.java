@@ -59,7 +59,7 @@ public class LeaveRequestValidator {
     }
 
 
-    void createAbsenceFromApprovedLeave(LeaveRequest leaveRequest) {
+    Absence createAbsenceFromApprovedLeave(LeaveRequest leaveRequest) {
         Absence absence = Absence.builder()
                 .employeeId(leaveRequest.getEmployeeId())
                 .startDate(leaveRequest.getStartDate())
@@ -69,7 +69,7 @@ public class LeaveRequestValidator {
                 .leaveRequest(leaveRequest) // Remplissage de leave_request_id
                 .build();
 
-        absenceRepository.save(absence);
+       return absenceRepository.save(absence);
     }
 }
 

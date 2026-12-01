@@ -1,6 +1,7 @@
 package com.example.leaveservice.Service.LeaveBalanceService;
 
 import com.example.leaveservice.Entity.LeaveRequest;
+import com.example.leaveservice.Kafka.Event.LeaveBalanceUpdatedEvent;
 import com.example.leaveservice.dto.request.BalanceAdjustmentRequest;
 import com.example.leaveservice.dto.request.LeaveRequestDto;
 import com.example.leaveservice.dto.response.LeaveBalanceResponse;
@@ -18,6 +19,6 @@ public interface LeaveBalanceService {
 
      void initializeBalance(Long employeeId) ;
 
-     void deductLeaveBalance(LeaveRequest request) ;
+    LeaveBalanceUpdatedEvent deductLeaveBalance(LeaveRequest request) ;
 
     }

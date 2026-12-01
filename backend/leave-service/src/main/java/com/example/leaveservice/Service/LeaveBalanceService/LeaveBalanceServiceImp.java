@@ -9,6 +9,8 @@ import com.example.leaveservice.Entity.LeaveRequest;
 import com.example.leaveservice.Exceptions.LeaveBalanceExceptions.InsufficientLeaveBalanceException;
 import com.example.leaveservice.Exceptions.LeaveBalanceExceptions.InvalidBalanceAdjustmentException;
 import com.example.leaveservice.Exceptions.LeaveRequestOverlapException.LeaveRequestOverlapException;
+import com.example.leaveservice.Kafka.Event.LeaveBalanceUpdatedEvent;
+import com.example.leaveservice.Kafka.Producer.LeaveEventProducer;
 import com.example.leaveservice.Mapper.LeaveBalanceMapper;
 import com.example.leaveservice.Repository.LeaveBalanceRepository;
 import com.example.leaveservice.config.Security.SecurityUtils;
@@ -23,6 +25,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
@@ -38,6 +41,8 @@ public class LeaveBalanceServiceImp implements LeaveBalanceService {
     //  Utilisation du client avec CircuitBreaker + Retry
     private final EmployeeClientService employeeClientService;
     private final LeaveBalanceRepository leaveBalanceRepository;
+    private final TransactionTemplate transactionTemplate;
+    private final LeaveEventProducer leaveEventProducer;
     private static final ZoneId ZONE = ZoneId.of("Africa/Casablanca");
 
     @Override
@@ -65,29 +70,44 @@ public class LeaveBalanceServiceImp implements LeaveBalanceService {
     @Override
     @Transactional
     public LeaveBalanceResponse adjustBalance(Long employeeId, BalanceAdjustmentRequest request) {
-        LeaveBalance balance = findCurrentYearBalance(employeeId);
+        LeaveBalanceUpdatedEvent event = transactionTemplate.execute(status -> {
+            LeaveBalance balance = findCurrentYearBalance(employeeId);
 
-        double newEntitlement = balance.getAnnualEntitlement() + request.variation();
+            double previousBalance = balance.getRemainingBalance();
+            double newEntitlement = balance.getAnnualEntitlement() + request.variation();
 
-        // Le solde restant ne doit pas devenir négatif
-        if (newEntitlement < balance.getDaysUsed()) {
-            throw new InvalidBalanceAdjustmentException();
+            if (newEntitlement < balance.getDaysUsed()) {
+                throw new InvalidBalanceAdjustmentException();
+            }
+
+            balance.setAnnualEntitlement(newEntitlement);
+            double newBalance = newEntitlement - balance.getDaysUsed();
+
+            BalanceHistory history = BalanceHistory.builder()
+                    .date(LocalDate.now(ZONE))
+                    .variation(request.variation())
+                    .reason(request.reason())
+                    .leaveBalance(balance)
+                    .build();
+            balance.getHistories().add(history);
+
+            leaveBalanceRepository.save(balance);
+
+            return new LeaveBalanceUpdatedEvent(
+                    employeeId,
+                    LeaveType.ANNUAL,
+                    previousBalance,
+                    newBalance
+            );
+        });
+
+        if (event != null) {
+            leaveEventProducer.publishLeaveBalanceEvent(event);
         }
 
-        balance.setAnnualEntitlement(newEntitlement);
-
-        // Historique de l'ajustement
-        BalanceHistory history = BalanceHistory.builder()
-                .date(LocalDate.now(ZONE))
-                .variation(request.variation())
-                .reason(request.reason())
-                .leaveBalance(balance)
-                .build();
-        balance.getHistories().add(history);
-
-        // @PreUpdate recalcule remainingBalance, cascade ALL sauvegarde l'historique
-        return LeaveBalanceMapper.toDto(leaveBalanceRepository.save(balance));
+        return getBalanceByEmployeeId(employeeId);
     }
+
 
     @Override
     @Transactional
@@ -112,11 +132,13 @@ public class LeaveBalanceServiceImp implements LeaveBalanceService {
         }
     }
 
+
     // appelée DANS la transaction de approveRequest
-     public void deductLeaveBalance(LeaveRequest request) {
+    @Override
+    public LeaveBalanceUpdatedEvent deductLeaveBalance(LeaveRequest request) {
         // 1. Ne déduire du solde que pour les congés payés
         if (request.getLeaveType() != LeaveType.ANNUAL) {
-            return;
+            return null;
         }
 
         // 2. Calculer le nombre de jours ouvrés (hors samedi/dimanche)
@@ -138,21 +160,33 @@ public class LeaveBalanceServiceImp implements LeaveBalanceService {
             throw new InsufficientLeaveBalanceException(balance, requestedDays);
         }
 
-        // 5. Mettre à jour daysUsed (recalculate() @PreUpdate mettra à jour remainingBalance)
+        // 5. Capturer l'ancien solde AVANT modification et calculer le nouveau
+        double previousBalance = balance.getRemainingBalance();
+        double newBalance = previousBalance - requestedDays;
+
         balance.setDaysUsed(balance.getDaysUsed() + requestedDays);
+        // Met à jour l'objet en mémoire immédiatement => pour avoir resultat correcte en kafka
+        balance.setRemainingBalance(newBalance);
 
         // 6. Tracer la déduction dans l'historique du solde
         BalanceHistory history = BalanceHistory.builder()
                 .date(LocalDate.now(ZONE))
-                .variation(-requestedDays) // Variation négative car c'est une consommation
+                .variation(-requestedDays)
                 .reason("Leave request approved (#" + request.getId() + ")")
                 .leaveBalance(balance)
                 .build();
         balance.getHistories().add(history);
 
         leaveBalanceRepository.save(balance);
-    }
 
+        // 7. Retourner l'événement prêt à être publié après le commit
+        return new LeaveBalanceUpdatedEvent(
+                request.getEmployeeId(),
+                LeaveType.ANNUAL,
+                previousBalance,
+                newBalance
+        );
+    }
 
 
     // HELPERS
