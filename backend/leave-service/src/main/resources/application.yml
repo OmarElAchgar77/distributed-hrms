@@ -26,6 +26,14 @@ spring:
         "[spring.json.trusted.packages]": com.example.leaveservice.dto.EmployeeDTO
         "[spring.json.use.type.headers]": false
 
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 1
+
 resilience4j:
   circuitbreaker:
     configs:
