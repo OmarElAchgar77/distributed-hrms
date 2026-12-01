@@ -18,8 +18,17 @@ spring:
   flyway:
     enabled: true
 
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
 management:
   endpoints:
     web:
       exposure:
         include: health,info
+
+app:
+  storage:
+    upload-dir: ${UPLOAD_DIR:./uploads}

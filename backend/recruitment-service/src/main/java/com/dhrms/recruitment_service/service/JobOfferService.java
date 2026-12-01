@@ -2,7 +2,6 @@ package com.dhrms.recruitment_service.service;
 
 import com.dhrms.recruitment_service.domain.JobOffer;
 import com.dhrms.recruitment_service.domain.OfferStatus;
-import com.dhrms.recruitment_service.domain.Skill;
 import com.dhrms.recruitment_service.dto.JobOfferRequest;
 import com.dhrms.recruitment_service.dto.JobOfferResponse;
 import com.dhrms.recruitment_service.dto.PageResponse;
@@ -10,15 +9,14 @@ import com.dhrms.recruitment_service.exception.BusinessRuleException;
 import com.dhrms.recruitment_service.exception.ResourceNotFoundException;
 import com.dhrms.recruitment_service.mapper.JobOfferMapper;
 import com.dhrms.recruitment_service.repository.JobOfferRepository;
-import com.dhrms.recruitment_service.repository.SkillRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.EnumSet;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -34,7 +32,7 @@ public class JobOfferService {
             OfferStatus.ARCHIVED, EnumSet.noneOf(OfferStatus.class));
 
     private final JobOfferRepository jobOfferRepository;
-    private final SkillRepository skillRepository;
+    private final SkillService skillService;
     private final JobOfferMapper mapper;
 
     @Transactional
@@ -81,7 +79,7 @@ public class JobOfferService {
         }
         if (newStatus == OfferStatus.PUBLISHED
                 && offer.getDeadline() != null
-                && !offer.getDeadline().isAfter(java.time.LocalDate.now())) {
+                && !offer.getDeadline().isAfter(LocalDate.now())) {
             throw new BusinessRuleException("Cannot publish an offer whose deadline has passed");
         }
         offer.setStatus(newStatus);
@@ -115,24 +113,6 @@ public class JobOfferService {
         offer.setDeadline(r.deadline());
         offer.setCreatedById(r.createdById());
         offer.setManagerId(r.managerId());
-        offer.setSkills(resolveSkills(r.skills()));
-    }
-
-    // Retrouve chaque compétence par son libellé, ou la crée si elle n'existe pas
-    private Set<Skill> resolveSkills(Set<String> labels) {
-        Set<Skill> skills = new HashSet<>();
-        if (labels == null) {
-            return skills;
-        }
-        for (String raw : labels) {
-            if (raw == null || raw.isBlank()) {
-                continue;
-            }
-            String label = raw.trim();
-            Skill skill = skillRepository.findByLabel(label)
-                    .orElseGet(() -> skillRepository.save(Skill.builder().label(label).build()));
-            skills.add(skill);
-        }
-        return skills;
+        offer.setSkills(skillService.resolve(r.skills()));
     }
 }
