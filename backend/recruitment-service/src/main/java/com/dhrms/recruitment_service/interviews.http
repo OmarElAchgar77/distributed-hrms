@@ -1,0 +1,93 @@
+@cand = kc-candidate-1
+@hr = kc-hr-1
+@mgr = kc-manager-1
+
+### 1. HR : SUBMITTED -> UNDER_REVIEW
+PATCH http://localhost:8083/api/applications/1/status
+Content-Type: application/json
+X-User-Id: {{hr}}
+X-User-Roles: HR_ADMIN
+
+{ "status": "UNDER_REVIEW" }
+
+### 2. HR : UNDER_REVIEW -> SHORTLISTED
+PATCH http://localhost:8083/api/applications/1/status
+Content-Type: application/json
+X-User-Id: {{hr}}
+X-User-Roles: HR_ADMIN
+
+{ "status": "SHORTLISTED" }
+
+### 3. Manager : planifier l'entretien (date future)
+POST http://localhost:8083/api/applications/1/interviews
+Content-Type: application/json
+X-User-Id: {{mgr}}
+X-User-Roles: MANAGER
+
+{
+  "interviewDate": "2027-03-10",
+  "interviewTime": "10:30:00",
+  "videoLink": "https://meet.example.com/abc",
+  "instructions": "Préparer une démo",
+  "interviewerId": 2
+}
+
+### 4. Candidat : voir sa convocation
+GET http://localhost:8083/api/applications/1/interviews
+X-User-Id: {{cand}}
+X-User-Roles: CANDIDATE
+
+### 5. Manager : enregistrer le résultat
+PATCH http://localhost:8083/api/interviews/1/result
+Content-Type: application/json
+X-User-Id: {{mgr}}
+X-User-Roles: MANAGER
+
+{ "result": "PASSED", "evaluation": "Très bon niveau", "comments": "Recommandé" }
+
+### 6. HR : accepter le candidat
+POST http://localhost:8083/api/applications/1/accept
+X-User-Id: {{hr}}
+X-User-Roles: HR_ADMIN
+
+### 7. HR : envoyer la proposition
+POST http://localhost:8083/api/applications/1/proposals
+Content-Type: application/json
+X-User-Id: {{hr}}
+X-User-Roles: HR_ADMIN
+
+{ "proposedSalary": 8500.00, "plannedStartDate": "2027-04-01" }
+
+### 8. Candidat : retrouver sa proposition
+GET http://localhost:8083/api/applications/1/proposal
+X-User-Id: {{cand}}
+X-User-Roles: CANDIDATE
+
+### 9. Candidat : accepter
+PATCH http://localhost:8083/api/proposals/1/respond
+Content-Type: application/json
+X-User-Id: {{cand}}
+X-User-Roles: CANDIDATE
+
+{ "response": "ACCEPTED" }
+
+### 10. HR : consulter l'onboarding créé automatiquement
+GET http://localhost:8083/api/onboarding/1
+X-User-Id: {{hr}}
+X-User-Roles: HR_ADMIN
+
+### 11. HR : étapes terminées
+PATCH http://localhost:8083/api/onboarding/1/steps
+Content-Type: application/json
+X-User-Id: {{hr}}
+X-User-Roles: HR_ADMIN
+
+{ "steps": ["DOCUMENTS_RECEIVED", "CONTRACT_SIGNED"] }
+
+### 12. HR : terminer l'onboarding
+PATCH http://localhost:8083/api/onboarding/1/status
+Content-Type: application/json
+X-User-Id: {{hr}}
+X-User-Roles: HR_ADMIN
+
+{ "status": "COMPLETED" }

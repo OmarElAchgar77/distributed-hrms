@@ -50,7 +50,7 @@ public class ApplicationService {
             WITHDRAWN, EnumSet.noneOf(ApplicationStatus.class));
 
     // Statuts que HR/Manager peuvent poser à la main via PATCH.
-    // Les autres sont posés automatiquement par les workflows entretien / proposition (Phase 4).
+    // Les autres sont posés automatiquement par les workflows entretien / proposition.
     private static final Set<ApplicationStatus> MANUAL_TARGETS = EnumSet.of(UNDER_REVIEW, SHORTLISTED, REJECTED);
 
     // Statuts finaux : plus aucun changement possible
@@ -147,9 +147,18 @@ public class ApplicationService {
         return mapper.toResponse(applicationRepository.save(application));
     }
 
+    /** Décision finale après les entretiens : réservée à HR_ADMIN. */
+    @Transactional
+    public ApplicationResponse accept(Long id, CurrentUser user) {
+        if (!user.isHrAdmin()) {
+            throw new ForbiddenException("Only HR_ADMIN can accept a candidate");
+        }
+        return mapper.toResponse(applyTransition(getOrThrow(id), ACCEPTED));
+    }
+
     /**
      * Point d'entrée unique pour changer un statut en respectant la machine à états.
-     * Les services d'entretien et de proposition (Phase 4) l'appelleront aussi.
+     * Les services d'entretien et de proposition l'appellent aussi.
      */
     @Transactional
     public Application applyTransition(Application application, ApplicationStatus newStatus) {

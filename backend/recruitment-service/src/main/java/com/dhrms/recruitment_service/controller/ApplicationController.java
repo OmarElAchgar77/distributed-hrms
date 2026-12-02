@@ -63,4 +63,9 @@ public class ApplicationController {
     public ApplicationResponse withdraw(@PathVariable Long id, CurrentUser user) {
         return applicationService.withdraw(id, user);
     }
+
+    @PostMapping("/{id}/accept")
+    public ApplicationResponse accept(@PathVariable Long id, CurrentUser user) {
+        return applicationService.accept(id, user);
+    }
 }
