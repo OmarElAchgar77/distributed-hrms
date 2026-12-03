@@ -4,6 +4,8 @@ include:
   - ./keycloak/docker-compose.keycloak.yml
   - ./kafka/docker-compose.kafka.yml
   - ./redis/docker-compose.redis.yml
+  - ./services/docker-compose.services.yml
+  - ./wireMock/docker-compose.wireMock.yml
 
 networks:
   hrms-network:

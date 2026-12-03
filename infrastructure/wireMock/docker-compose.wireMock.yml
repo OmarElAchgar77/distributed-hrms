@@ -1,0 +1,11 @@
+services:
+  wiremock:
+    image: wiremock/wiremock:latest
+    container_name: hrms-wiremock
+    ports:
+      - "8086:8080"
+    volumes:
+      - ./mappings:/home/wiremock/mappings
+    command: ["--global-response-templating"]
+    networks:
+      - hrms-network

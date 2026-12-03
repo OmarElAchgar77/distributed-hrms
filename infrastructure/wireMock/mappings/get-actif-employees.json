@@ -1,0 +1,26 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "/api/employees/actif"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": [
+      {
+        "id": 4,
+        "firstName": "Ahmed",
+        "lastName": "Bennani",
+        "email": "ahmed@gmail.com"
+      },
+      {
+        "id": 7,
+        "firstName": "moujib",
+        "lastName": "chahil",
+        "email": "moujib@gmail.com"
+      }
+    ]
+  }
+}
