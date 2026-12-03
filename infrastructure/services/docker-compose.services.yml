@@ -11,16 +11,29 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/hrms_leave?useSSL=false&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: ${LEAVE_DB_USER}
       SPRING_DATASOURCE_PASSWORD: ${LEAVE_DB_PASSWORD}
-
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       SPRING_REDIS_HOST: redis
-
-      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/hrms-realm
-      KEYCLOAK_JWK_URI: http://keycloak:8080/realms/hrms-realm/protocol/openid-connect/certs
+      KEYCLOAK_ISSUER_URI: http://localhost:8081/realms/hrms
+      KEYCLOAK_JWK_URI: http://keycloak:8080/realms/hrms/protocol/openid-connect/certs
 
     depends_on:
       mysql:
         condition: service_healthy
       redis:
         condition: service_started
+      eureka-server:
+        condition: service_started
+      kafka:
+        condition: service_started
+    networks:
+      - hrms-network
+
+  eureka-server:
+    build: ../../backend/discovery-service
+    container_name: hrms-eureka
+    restart: unless-stopped
+    ports:
+      - "8761:8761"
     networks:
       - hrms-network

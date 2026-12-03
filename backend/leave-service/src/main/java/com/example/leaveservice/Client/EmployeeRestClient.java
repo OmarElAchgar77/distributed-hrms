@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.List;
 
-@FeignClient(name = "EMPLOYEE-SERVICE", url = "${employee.service.url:http://localhost:8086}")
+@FeignClient(name = "EMPLOYEE-SERVICE", url = "${employee.service.url:http://wiremock:8080}")
 public interface EmployeeRestClient {
 
     @GetMapping("/api/employees/me")
