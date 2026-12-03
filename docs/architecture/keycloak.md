@@ -39,10 +39,21 @@ docker compose down -v keycloack
 
 ## 4. application.properties
 
+### Propriétés Keycloak : `issuer-uri` et `jwk-set-uri`
+
 ```properties
-spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:8081/realms/hrms
-spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost:8081/realms/hrms/protocol/openid-connect/certs
+spring.security.oauth2.resourceserver.jwt.issuer-uri=${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/hrms}
+spring.security.oauth2.resourceserver.jwt.jwk-set-uri=${KEYCLOAK_JWK_URI:http://localhost:8081/realms/hrms/protocol/openid-connect/certs}
 ```
+
+- `issuer-uri` : valeur qui doit être **identique** au champ `iss` du token.
+  Les tokens sont obtenus via `localhost:8081`, donc on garde `http://localhost:8081/realms/hrms`, même dans Docker.
+- `jwk-set-uri` : adresse **réelle** utilisée par le service pour télécharger les clés de signature.
+    - Service lancé depuis l'IDE : `localhost:8081` (valeur par défaut).
+    - Service dans un container Docker : `http://keycloak:8080/realms/hrms/protocol/openid-connect/certs`
+      (à définir avec la variable `KEYCLOAK_JWK_URI` dans le docker-compose).
+
+`jwk-set-uri` est obligatoire dès que le service tourne dans Docker. Dans l'IDE, il est optionnel.
 
 
 ## 5. SecurityConfig / JwtAuthConverter (à copier dans chaque microservice)

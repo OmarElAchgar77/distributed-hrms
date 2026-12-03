@@ -21,7 +21,7 @@ public class AbsenceControllerImp implements AbsenceController {
 
     // GET ALL ABSENCES : RH uniquement
     @GetMapping
-    @PreAuthorize("hasAuthority('RH_ADMIN')")
+    @PreAuthorize("hasAuthority('HR_ADMIN')")
     public ResponseEntity<Page<AbsenceResponse>> getAllAbsences(
             Pageable pageable) {
 
@@ -31,7 +31,7 @@ public class AbsenceControllerImp implements AbsenceController {
     }
 
     // GET ABSENCE BY ID
-    @PreAuthorize("hasAnyAuthority('RH_ADMIN', 'MANAGER', 'EMPLOYEE')")
+    @PreAuthorize("hasAnyAuthority('HR_ADMIN', 'MANAGER', 'EMPLOYEE')")
     @GetMapping("/{id}")
     public ResponseEntity<AbsenceResponse> getAbsenceById(
             @PathVariable Long id) {
@@ -43,7 +43,7 @@ public class AbsenceControllerImp implements AbsenceController {
 
     // JUSTIFY ABSENCE
     @PatchMapping("/{id}/justification")
-    @PreAuthorize("hasAnyAuthority('RH_ADMIN', 'MANAGER', 'EMPLOYEE')")
+    @PreAuthorize("hasAnyAuthority('HR_ADMIN', 'MANAGER', 'EMPLOYEE')")
     public ResponseEntity<AbsenceResponse> justifyAbsence(
             @PathVariable Long id,
             @Valid @RequestBody AbsenceJustificationRequest request) {
@@ -54,7 +54,7 @@ public class AbsenceControllerImp implements AbsenceController {
     }
 
     @GetMapping("/my-absences")
-    @PreAuthorize("hasAnyAuthority('RH_ADMIN', 'MANAGER', 'EMPLOYEE')")
+    @PreAuthorize("hasAnyAuthority('HR_ADMIN', 'MANAGER', 'EMPLOYEE')")
     @Override
     public ResponseEntity<Page<AbsenceResponse>> getMyAbsences(Pageable pageable) {
         return ResponseEntity.ok(absenceService.getMyAbsences(pageable));
