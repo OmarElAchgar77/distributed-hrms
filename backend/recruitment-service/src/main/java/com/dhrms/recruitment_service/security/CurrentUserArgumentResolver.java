@@ -8,14 +8,7 @@ import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 
-import java.util.Arrays;
-import java.util.Set;
-import java.util.stream.Collectors;
-
-/**
- * TEMPORAIRE (développement) : lit l'identité dans les en-têtes X-User-Id et X-User-Roles.
- * À remplacer par la lecture du JWT Keycloak en Phase 5.
- */
+/** Fournit CurrentUser aux contrôleurs à partir du JWT validé par Spring Security. */
 @Component
 public class CurrentUserArgumentResolver implements HandlerMethodArgumentResolver {
 
@@ -27,17 +20,10 @@ public class CurrentUserArgumentResolver implements HandlerMethodArgumentResolve
     @Override
     public Object resolveArgument(MethodParameter parameter, ModelAndViewContainer mavContainer,
                                   NativeWebRequest webRequest, WebDataBinderFactory binderFactory) {
-        String id = webRequest.getHeader("X-User-Id");
-        if (id == null || id.isBlank()) {
-            throw new UnauthorizedException("Authentication required (temporary header X-User-Id is missing)");
+        CurrentUser user = SecurityUtils.currentUserOrNull();
+        if (user == null) {
+            throw new UnauthorizedException("Authentication required");
         }
-        String rolesHeader = webRequest.getHeader("X-User-Roles");
-        Set<String> roles = (rolesHeader == null || rolesHeader.isBlank())
-                ? Set.of()
-                : Arrays.stream(rolesHeader.split(","))
-                        .map(String::trim)
-                        .filter(s -> !s.isEmpty())
-                        .collect(Collectors.toSet());
-        return new CurrentUser(id.trim(), roles);
+        return user;
     }
 }

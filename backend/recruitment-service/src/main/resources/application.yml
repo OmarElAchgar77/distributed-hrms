@@ -9,7 +9,11 @@ spring:
     url: jdbc:mysql://localhost:3307/recruitment_db
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD:root}
-
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/hrms}
   jpa:
     hibernate:
       ddl-auto: validate

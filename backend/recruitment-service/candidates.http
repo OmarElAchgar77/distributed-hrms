@@ -4,8 +4,7 @@
 ### 1. Créer le profil candidat
 POST http://localhost:8083/api/candidates
 Content-Type: application/json
-X-User-Id: {{cand}}
-X-User-Roles: CANDIDATE
+
 
 {
   "lastName": "Alaoui",

@@ -14,6 +14,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import com.dhrms.recruitment_service.security.SecurityUtils;
 
 import java.net.URI;
 
@@ -32,16 +33,16 @@ public class JobOfferController {
         return ResponseEntity.created(location).body(created);
     }
 
-    @GetMapping
+      @GetMapping
     public PageResponse<JobOfferResponse> list(
             @RequestParam(required = false) OfferStatus status,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return jobOfferService.findAll(status, pageable);
+        return jobOfferService.findAll(status, pageable, SecurityUtils.isStaffNow());
     }
 
     @GetMapping("/{id}")
     public JobOfferResponse getById(@PathVariable Long id) {
-        return jobOfferService.findById(id);
+        return jobOfferService.findById(id, SecurityUtils.isStaffNow());
     }
 
     @PutMapping("/{id}")

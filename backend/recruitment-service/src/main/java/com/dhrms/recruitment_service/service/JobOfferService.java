@@ -44,17 +44,24 @@ public class JobOfferService {
         return mapper.toResponse(jobOfferRepository.save(offer));
     }
 
-    @Transactional(readOnly = true)
-    public PageResponse<JobOfferResponse> findAll(OfferStatus status, Pageable pageable) {
-        Page<JobOffer> page = (status == null)
+       @Transactional(readOnly = true)
+    public PageResponse<JobOfferResponse> findAll(OfferStatus status, Pageable pageable, boolean staff) {
+        // Le public (et les candidats) ne voient que les offres publiées
+        OfferStatus effective = staff ? status : OfferStatus.PUBLISHED;
+        Page<JobOffer> page = (effective == null)
                 ? jobOfferRepository.findAll(pageable)
-                : jobOfferRepository.findByStatus(status, pageable);
+                : jobOfferRepository.findByStatus(effective, pageable);
         return PageResponse.from(page.map(mapper::toResponse));
     }
 
     @Transactional(readOnly = true)
-    public JobOfferResponse findById(Long id) {
-        return mapper.toResponse(getOrThrow(id));
+    public JobOfferResponse findById(Long id, boolean staff) {
+        JobOffer offer = getOrThrow(id);
+        if (!staff && offer.getStatus() != OfferStatus.PUBLISHED) {
+            // 404 plutôt que 403 : on ne révèle pas l'existence d'un brouillon
+            throw new ResourceNotFoundException("Job offer not found with id " + id);
+        }
+        return mapper.toResponse(offer);
     }
 
     @Transactional
