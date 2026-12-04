@@ -6,7 +6,7 @@ import java.util.Set;
 
 @Entity
 @Table(name = "postes")
-public class Poste {
+public class Position {
 
     public Long getId() {
 		return id;
@@ -16,12 +16,12 @@ public class Poste {
 		this.id = id;
 	}
 
-	public String getIntitule() {
-		return intitule;
+	public String getTitle() {
+		return title;
 	}
 
-	public void setIntitule(String intitule) {
-		this.intitule = intitule;
+	public void setTitle(String title) {
+		this.title = title;
 	}
 
 	public String getDescription() {
@@ -32,23 +32,23 @@ public class Poste {
 		this.description = description;
 	}
 
-	public Set<Employe> getEmployes() {
-		return employes;
+	public Set<Employee> getEmployees() {
+		return employees;
 	}
 
-	public void setEmployes(Set<Employe> employes) {
-		this.employes = employes;
+	public void setEmployees(Set<Employee> employees) {
+		this.employees = employees;
 	}
 
 	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
-    private String intitule;
+    @Column(name = "intitule", nullable = false)
+    private String title;
 
     private String description;
 
-    @OneToMany(mappedBy = "poste")
-    private Set<Employe> employes = new HashSet<>();
+    @OneToMany(mappedBy = "position")
+    private Set<Employee> employees = new HashSet<>();
 }

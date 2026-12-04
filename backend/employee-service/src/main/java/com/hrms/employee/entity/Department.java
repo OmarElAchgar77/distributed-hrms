@@ -6,7 +6,7 @@ import java.util.Set;
 
 @Entity
 @Table(name = "departements")
-public class Departement {
+public class Department {
 
     public Long getId() {
 		return id;
@@ -16,12 +16,12 @@ public class Departement {
 		this.id = id;
 	}
 
-	public String getNom() {
-		return nom;
+	public String getName() {
+		return name;
 	}
 
-	public void setNom(String nom) {
-		this.nom = nom;
+	public void setName(String name) {
+		this.name = name;
 	}
 
 	public String getDescription() {
@@ -32,35 +32,35 @@ public class Departement {
 		this.description = description;
 	}
 
-	public Set<Employe> getEmployes() {
-		return employes;
+	public Set<Employee> getEmployees() {
+		return employees;
 	}
 
-	public void setEmployes(Set<Employe> employes) {
-		this.employes = employes;
+	public void setEmployees(Set<Employee> employees) {
+		this.employees = employees;
 	}
 
-	public Employe getResponsable() {
-		return responsable;
+	public Employee getHead() {
+		return head;
 	}
 
-	public void setResponsable(Employe responsable) {
-		this.responsable = responsable;
+	public void setHead(Employee head) {
+		this.head = head;
 	}
 
 	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
-    private String nom;
+    @Column(name = "nom", nullable = false, unique = true)
+    private String name;
 
     private String description;
 
-    @OneToMany(mappedBy = "departement")
-    private Set<Employe> employes = new HashSet<>();
+    @OneToMany(mappedBy = "department")
+    private Set<Employee> employees = new HashSet<>();
 
     @OneToOne
     @JoinColumn(name = "responsable_id", unique = true)
-    private Employe responsable;
+    private Employee head;
 }

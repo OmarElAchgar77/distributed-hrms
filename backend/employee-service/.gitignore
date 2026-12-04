@@ -43,3 +43,6 @@ replay_pid*.log
 # Local Spring configuration
 application-local.yaml
 application-local.yml
+
+# Uploaded employee documents
+uploads/

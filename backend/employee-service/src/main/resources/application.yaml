@@ -2,6 +2,12 @@ spring:
   application:
     name: employee-service
 
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+
   datasource:
     url: jdbc:postgresql://localhost:5432/hrms_employee
     username: ${EMPLOYEE_DB_USER}
@@ -10,7 +16,7 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     show-sql: true
     open-in-view: false
 
@@ -19,3 +25,14 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: http://localhost:8081/realms/hrms
+
+employee:
+  documents:
+    storage-dir: ./uploads/employee-documents
+
+keycloak:
+  admin:
+    base-url: ${KEYCLOAK_ADMIN_BASE_URL:http://localhost:8081}
+    realm: ${KEYCLOAK_ADMIN_REALM:hrms}
+    client-id: ${KEYCLOAK_SERVICE_CLIENT_ID}
+    client-secret: ${KEYCLOAK_SERVICE_CLIENT_SECRET}

@@ -13,15 +13,18 @@ public class AuditLog {
 
     private String action;
 
-    private String entiteConcernee;
+    @Column(name = "entite_concernee")
+    private String entityName;
 
-    private Long entiteId;
+    @Column(name = "entite_id")
+    private Long entityId;
 
-    private LocalDateTime dateAction;
+    @Column(name = "date_action")
+    private LocalDateTime occurredAt;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "utilisateur_id", nullable = false)
-    private Utilisateur utilisateur;
+    private User user;
 
 	public Long getId() {
 		return id;
@@ -39,35 +42,35 @@ public class AuditLog {
 		this.action = action;
 	}
 
-	public String getEntiteConcernee() {
-		return entiteConcernee;
+	public String getEntityName() {
+		return entityName;
 	}
 
-	public void setEntiteConcernee(String entiteConcernee) {
-		this.entiteConcernee = entiteConcernee;
+	public void setEntityName(String entityName) {
+		this.entityName = entityName;
 	}
 
-	public Long getEntiteId() {
-		return entiteId;
+	public Long getEntityId() {
+		return entityId;
 	}
 
-	public void setEntiteId(Long entiteId) {
-		this.entiteId = entiteId;
+	public void setEntityId(Long entityId) {
+		this.entityId = entityId;
 	}
 
-	public LocalDateTime getDateAction() {
-		return dateAction;
+	public LocalDateTime getOccurredAt() {
+		return occurredAt;
 	}
 
-	public void setDateAction(LocalDateTime dateAction) {
-		this.dateAction = dateAction;
+	public void setOccurredAt(LocalDateTime occurredAt) {
+		this.occurredAt = occurredAt;
 	}
 
-	public Utilisateur getUtilisateur() {
-		return utilisateur;
+	public User getUser() {
+		return user;
 	}
 
-	public void setUtilisateur(Utilisateur utilisateur) {
-		this.utilisateur = utilisateur;
+	public void setUser(User user) {
+		this.user = user;
 	}
 }
