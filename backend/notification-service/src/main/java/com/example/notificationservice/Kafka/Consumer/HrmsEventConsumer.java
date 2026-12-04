@@ -1,6 +1,9 @@
 package com.example.notificationservice.Kafka.Consumer;
 
 import com.example.notificationservice.Kafka.Event.LeaveEvent.*;
+import com.example.notificationservice.service.AttendanceNotificationHandler.AttendanceNotificationHandler;
+import com.example.notificationservice.service.BalanceNotificationHandler.BalanceNotificationHandler;
+import com.example.notificationservice.service.LeaveNotificationHandler.LeaveNotificationHandler;
 import com.example.notificationservice.service.NotificationService.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,42 +24,44 @@ import org.springframework.stereotype.Component;
 )
 public class HrmsEventConsumer {
 
-    private final NotificationService notificationService;
+    private final LeaveNotificationHandler leaveHandler;
+    private final BalanceNotificationHandler balanceHandler;
+    private final AttendanceNotificationHandler attendanceHandler;
 
     @KafkaHandler
     public void handleLeaveRequested(LeaveRequestedEvent event) {
         log.info("Received LeaveRequestedEvent: {}", event);
-        notificationService.onLeaveRequested(event);
+        leaveHandler.onLeaveRequested(event);
     }
 
     @KafkaHandler
     public void handleLeaveApproved(LeaveApprovedEvent event) {
         log.info("Received LeaveApprovedEvent: {}", event);
-        notificationService.onLeaveApproved(event);
+        leaveHandler.onLeaveApproved(event);
     }
 
     @KafkaHandler
     public void handleLeaveRejected(LeaveRejectedEvent event) {
         log.info("Received LeaveRejectedEvent: {}", event);
-        notificationService.onLeaveRejected(event);
+        leaveHandler.onLeaveRejected(event);
     }
 
     @KafkaHandler
     public void handleLeaveCancelled(LeaveCancelledEvent event) {
         log.info("Received LeaveCancelledEvent: {}", event);
-        notificationService.onLeaveCancelled(event);
+        leaveHandler.onLeaveCancelled(event);
     }
 
     @KafkaHandler
     public void handleBalanceUpdated(LeaveBalanceUpdatedEvent event) {
         log.info("Received LeaveBalanceUpdatedEvent: {}", event);
-        notificationService.onBalanceUpdated(event);
+        balanceHandler.onBalanceUpdated(event);
     }
 
     @KafkaHandler
     public void handleAbsenceRecorded(AbsenceRecordedEvent event) {
         log.info("Received AbsenceRecordedEvent: {}", event);
-        notificationService.onAbsenceRecorded(event);
+        attendanceHandler.onAbsenceRecorded(event);
     }
 
     // Sécurité : attrape tout événement inconnu pour éviter de bloquer la partition Kafka
