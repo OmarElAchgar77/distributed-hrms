@@ -90,7 +90,15 @@ public class EmployeeController {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/hr-admins")
+    @PreAuthorize("hasAnyRole('HR_ADMIN', 'MANAGER')")
+    public ResponseEntity<List<EmployeeResponse>> getHrAdminEmployees() {
+        return ResponseEntity.ok(
+                employeeProvisioningService.getHrAdminEmployees());
+    }
+
+    // Numeric Employee Service ID lookup
+    @GetMapping("/{id:\\d+}")
     @PreAuthorize("hasAnyRole('HR_ADMIN', 'MANAGER', 'EMPLOYEE')")
     public ResponseEntity<EmployeeResponse> getEmployeeById(
             @PathVariable Long id,
@@ -107,6 +115,23 @@ public class EmployeeController {
                 id, jwt.getSubject(), hrAdmin, manager);
 
         return ResponseEntity.ok(response);
+    }
+
+    // Keycloak user ID lookup. UUID pattern avoids conflict with numeric IDs.
+    @GetMapping("/{keycloakId:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}")
+    @PreAuthorize("hasAnyRole('HR_ADMIN', 'MANAGER', 'EMPLOYEE')")
+    public ResponseEntity<EmployeeResponse> getEmployeeByKeycloakId(
+            @PathVariable String keycloakId,
+            @AuthenticationPrincipal Jwt jwt,
+            Authentication authentication) {
+
+        boolean hrAdmin = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_HR_ADMIN"));
+        boolean manager = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_MANAGER"));
+
+        return ResponseEntity.ok(employeeService.getEmployeeByKeycloakId(
+                keycloakId, jwt.getSubject(), hrAdmin, manager));
     }
 
     // Get all employees with search,

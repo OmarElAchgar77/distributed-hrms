@@ -203,6 +203,20 @@ public class EmployeeService {
                         new ResourceNotFoundException("Manager not found"));
     }
 
+    @Transactional(readOnly = true)
+    public List<EmployeeResponse> getEmployeesByKeycloakIds(
+            java.util.Collection<String> keycloakIds) {
+        if (keycloakIds == null || keycloakIds.isEmpty()) {
+            return List.of();
+        }
+
+        return employeeRepository
+                .findAllByKeycloakIdInOrderByIdAsc(keycloakIds)
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
     public Page<EmployeeResponse> getAllEmployees(
             String search,
             Long departmentId,
@@ -354,6 +368,38 @@ public class EmployeeService {
                     throw new AccessDeniedException(
                             "You can only access your own profile");
                 }
+            }
+        }
+
+        return mapToResponse(employee);
+    }
+
+    @Transactional(readOnly = true)
+    public EmployeeResponse getEmployeeByKeycloakId(
+            String requestedKeycloakId,
+            String callerKeycloakId,
+            boolean hrAdmin,
+            boolean manager) {
+
+        Employee employee = employeeRepository
+                .findByKeycloakId(requestedKeycloakId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Employee not found"));
+
+        if (!hrAdmin) {
+            Employee currentEmployee = employeeRepository
+                    .findByKeycloakId(callerKeycloakId)
+                    .orElseThrow(() ->
+                            new ResourceNotFoundException("Employee not found"));
+
+            boolean ownProfile = employee.getId().equals(currentEmployee.getId());
+            boolean directSubordinate = manager
+                    && employee.getManager() != null
+                    && employee.getManager().getId().equals(currentEmployee.getId());
+
+            if (!ownProfile && !directSubordinate) {
+                throw new AccessDeniedException(
+                        "You can only access your own profile or employees in your team");
             }
         }
 
