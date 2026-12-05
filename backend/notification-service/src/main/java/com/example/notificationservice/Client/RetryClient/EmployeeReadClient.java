@@ -5,6 +5,8 @@ import com.example.notificationservice.dto.EmployeeDTO.EmployeeResponseDto;
 import io.github.resilience4j.retry.annotation.Retry;
 import lombok.*;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.List;
 @Service
@@ -32,4 +34,13 @@ public class EmployeeReadClient {
     public EmployeeResponseDto getEmployeeById(Long employeeId) {
         return employeeRestClient.getEmployeeById(employeeId);
     }
+
+    @Retry(name = "employeeRead")
+    public List<EmployeeResponseDto> getHrAdmins(){ return employeeRestClient.getHrAdmins();}
+
+    @Retry(name = "employeeRead")
+    public EmployeeResponseDto getEmployeeByKeycloakId(String keycloakId) {
+        return employeeRestClient.getEmployeeByKeycloakId(keycloakId);
+    }
+
 }

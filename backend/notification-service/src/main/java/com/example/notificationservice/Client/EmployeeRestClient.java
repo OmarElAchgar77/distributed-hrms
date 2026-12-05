@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.List;
 
-@FeignClient(name = "EMPLOYEE-SERVICE", url = "${employee.service.url:http://localhost:8086}")
+@FeignClient(name = "EMPLOYEE-SERVICE", url = "${employee.service.url:http://wiremock:8080}")
 public interface EmployeeRestClient {
 
     @GetMapping("/api/employees/me")
@@ -25,4 +25,14 @@ public interface EmployeeRestClient {
     EmployeeResponseDto getEmployeeById(
             @PathVariable("id") Long employeeId
     );
+
+    @GetMapping("/api/employees/hr-admins")
+    List<EmployeeResponseDto> getHrAdmins();
+
+    @GetMapping("/api/employees/{keycloakId}")
+    EmployeeResponseDto getEmployeeByKeycloakId(
+            @PathVariable("keycloakId") String keycloakId
+    );
+
+
 }

@@ -47,6 +47,22 @@ public class EmployeeClientService {
     )
     public  EmployeeResponseDto getEmployeeById(Long employeeId){return  employeeReadClient.getEmployeeById(employeeId);}
 
+    @CircuitBreaker(
+            name = "employeeService",
+            fallbackMethod = "hrAdminsFallback"
+    )
+    public  List<EmployeeResponseDto> getHrAdmins(){
+        return  employeeReadClient.getHrAdmins();
+    }
+
+    @CircuitBreaker(
+            name = "employeeService",
+            fallbackMethod = "employeeFallback"
+    )
+    public EmployeeResponseDto getEmployeeByKeycloakId(String keycloakId) {
+        return employeeReadClient.getEmployeeByKeycloakId(keycloakId);
+    }
+
     private EmployeeResponseDto employeeFallback(Throwable ex) {
         throw new ServiceUnavailableException(
                 "Employee Service is temporarily unavailable"
@@ -63,6 +79,11 @@ public class EmployeeClientService {
     private List<EmployeeResponseDto> activeEmployeesFallback(Throwable ex) {
         throw new ServiceUnavailableException(
                 "Unable to retrieve active employees"
+        );
+    }
+    private List<EmployeeResponseDto> hrAdminsFallback(Throwable ex) {
+        throw new ServiceUnavailableException(
+                "Unable to retrieve HR admins"
         );
     }
 
