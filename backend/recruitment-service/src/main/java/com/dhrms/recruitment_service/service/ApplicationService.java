@@ -8,6 +8,7 @@ import com.dhrms.recruitment_service.domain.OfferStatus;
 import com.dhrms.recruitment_service.dto.ApplicationRequest;
 import com.dhrms.recruitment_service.dto.ApplicationResponse;
 import com.dhrms.recruitment_service.dto.PageResponse;
+import com.dhrms.recruitment_service.event.RecruitmentEventPublisher;
 import com.dhrms.recruitment_service.exception.BusinessRuleException;
 import com.dhrms.recruitment_service.exception.ForbiddenException;
 import com.dhrms.recruitment_service.exception.ResourceNotFoundException;
@@ -17,7 +18,6 @@ import com.dhrms.recruitment_service.repository.CandidateRepository;
 import com.dhrms.recruitment_service.repository.JobOfferRepository;
 import com.dhrms.recruitment_service.security.CurrentUser;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -31,7 +31,6 @@ import java.util.Set;
 
 import static com.dhrms.recruitment_service.domain.ApplicationStatus.*;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ApplicationService {
@@ -50,7 +49,6 @@ public class ApplicationService {
             WITHDRAWN, EnumSet.noneOf(ApplicationStatus.class));
 
     // Statuts que HR/Manager peuvent poser à la main via PATCH.
-    // Les autres sont posés automatiquement par les workflows entretien / proposition.
     private static final Set<ApplicationStatus> MANUAL_TARGETS = EnumSet.of(UNDER_REVIEW, SHORTLISTED, REJECTED);
 
     // Statuts finaux : plus aucun changement possible
@@ -60,6 +58,7 @@ public class ApplicationService {
     private final CandidateRepository candidateRepository;
     private final JobOfferRepository jobOfferRepository;
     private final ApplicationMapper mapper;
+    private final RecruitmentEventPublisher events;
 
     @Transactional
     public ApplicationResponse submit(CurrentUser user, ApplicationRequest request) {
@@ -90,9 +89,7 @@ public class ApplicationService {
                 .build();
         Application saved = applicationRepository.save(application);
 
-        // Placeholder : en Phase 6, on publiera ici l'événement Kafka application.submitted
-        log.info("[event-placeholder] application.submitted applicationId={} candidateId={} jobOfferId={}",
-                saved.getId(), candidate.getId(), offer.getId());
+        events.applicationSubmitted(saved);
 
         return mapper.toResponse(saved);
     }
@@ -144,7 +141,9 @@ public class ApplicationService {
                     "An application in status " + application.getStatus() + " cannot be withdrawn");
         }
         application.setStatus(WITHDRAWN);
-        return mapper.toResponse(applicationRepository.save(application));
+        Application saved = applicationRepository.save(application);
+        events.statusChanged(saved);
+        return mapper.toResponse(saved);
     }
 
     /** Décision finale après les entretiens : réservée à HR_ADMIN. */
@@ -158,7 +157,7 @@ public class ApplicationService {
 
     /**
      * Point d'entrée unique pour changer un statut en respectant la machine à états.
-     * Les services d'entretien et de proposition l'appellent aussi.
+     * Il publie aussi application.status.changed (après commit).
      */
     @Transactional
     public Application applyTransition(Application application, ApplicationStatus newStatus) {
@@ -167,7 +166,9 @@ public class ApplicationService {
             throw new BusinessRuleException("Transition not allowed: " + current + " -> " + newStatus);
         }
         application.setStatus(newStatus);
-        return applicationRepository.save(application);
+        Application saved = applicationRepository.save(application);
+        events.statusChanged(saved);
+        return saved;
     }
 
     // ---------- méthodes privées ----------

@@ -31,3 +31,11 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Donnees personnelles et fichiers de test
+uploads/
+*.pdf
+*.docx
+.env
+security-tests.http
+*.http

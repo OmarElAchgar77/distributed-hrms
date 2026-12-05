@@ -7,6 +7,7 @@ import com.dhrms.recruitment_service.domain.RecruitmentProposal;
 import com.dhrms.recruitment_service.dto.ProposalDto;
 import com.dhrms.recruitment_service.dto.ProposalRequest;
 import com.dhrms.recruitment_service.dto.ProposalRespondRequest;
+import com.dhrms.recruitment_service.event.RecruitmentEventPublisher;
 import com.dhrms.recruitment_service.exception.BusinessRuleException;
 import com.dhrms.recruitment_service.exception.ForbiddenException;
 import com.dhrms.recruitment_service.exception.ResourceNotFoundException;
@@ -15,13 +16,11 @@ import com.dhrms.recruitment_service.repository.ApplicationRepository;
 import com.dhrms.recruitment_service.repository.RecruitmentProposalRepository;
 import com.dhrms.recruitment_service.security.CurrentUser;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ProposalService {
@@ -31,6 +30,7 @@ public class ProposalService {
     private final ApplicationService applicationService;
     private final OnboardingService onboardingService;
     private final ProposalMapper mapper;
+    private final RecruitmentEventPublisher events;
 
     @Transactional
     public ProposalDto send(Long applicationId, CurrentUser user, ProposalRequest request) {
@@ -54,11 +54,8 @@ public class ProposalService {
                 .plannedStartDate(request.plannedStartDate())
                 .sentDate(LocalDate.now())
                 .build());
+        // Publie application.status.changed (OFFER_SENT) via applyTransition
         applicationService.applyTransition(application, ApplicationStatus.OFFER_SENT);
-
-        // Placeholder : événement Kafka proposal.sent (Phase 6)
-        log.info("[event-placeholder] proposal.sent proposalId={} applicationId={}",
-                saved.getId(), applicationId);
         return mapper.toDto(saved);
     }
 
@@ -101,9 +98,7 @@ public class ProposalService {
         if (request.response() == ProposalResponse.ACCEPTED) {
             applicationService.applyTransition(application, ApplicationStatus.OFFER_ACCEPTED);
             onboardingService.createForProposal(saved);
-            // Placeholder : événement Kafka application.accepted, consommé par Employee Service (Phase 6)
-            log.info("[event-placeholder] application.accepted applicationId={} candidateId={}",
-                    application.getId(), application.getCandidate().getId());
+            events.applicationAccepted(application, saved);
         } else {
             applicationService.applyTransition(application, ApplicationStatus.REJECTED);
         }
