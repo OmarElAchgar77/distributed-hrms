@@ -1,0 +1,688 @@
+openapi: 3.1.0
+info:
+  title: OpenAPI definition
+  version: v0
+servers:
+- url: http://localhost:8085
+  description: Generated server url
+paths:
+  /api/leaves:
+    get:
+      tags:
+      - leave-request-controller-imp
+      operationId: getAllRequests
+      parameters:
+      - name: pageable
+        in: query
+        required: true
+        schema:
+          $ref: "#/components/schemas/Pageable"
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageLeaveResponseDto"
+    post:
+      tags:
+      - leave-request-controller-imp
+      operationId: createRequest
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeaveRequestDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/LeaveResponseDto"
+  /api/leaves/{id}/reject:
+    post:
+      tags:
+      - leave-request-controller-imp
+      operationId: rejectRequest
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: string
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/LeaveResponseDto"
+  /api/leaves/{id}/cancel:
+    post:
+      tags:
+      - leave-request-controller-imp
+      operationId: cancelRequest
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/LeaveResponseDto"
+  /api/leaves/{id}/approve:
+    post:
+      tags:
+      - leave-request-controller-imp
+      operationId: approveRequest
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/LeaveResponseDto"
+  /api/leave-balances/{employeeId}/adjustments:
+    post:
+      tags:
+      - leave-balance-controller-imp
+      operationId: adjustBalance
+      parameters:
+      - name: employeeId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BalanceAdjustmentRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/LeaveBalanceResponse"
+  /api/attendance/check-out:
+    post:
+      tags:
+      - attendance-controller-imp
+      operationId: checkOut
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AttendanceResponse"
+  /api/attendance/check-in:
+    post:
+      tags:
+      - attendance-controller-imp
+      operationId: checkIn
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AttendanceResponse"
+  /api/absences/{id}/justification:
+    patch:
+      tags:
+      - absence-controller-imp
+      operationId: justifyAbsence
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AbsenceJustificationRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AbsenceResponse"
+  /api/leaves/{id}:
+    get:
+      tags:
+      - leave-request-controller-imp
+      operationId: getRequestById
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/LeaveResponseDto"
+  /api/leaves/me:
+    get:
+      tags:
+      - leave-request-controller-imp
+      operationId: getMyRequests
+      parameters:
+      - name: pageable
+        in: query
+        required: true
+        schema:
+          $ref: "#/components/schemas/Pageable"
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageLeaveResponseDto"
+  /api/leave-balances/{employeeId}:
+    get:
+      tags:
+      - leave-balance-controller-imp
+      operationId: getBalanceByEmployeeId
+      parameters:
+      - name: employeeId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/LeaveBalanceResponse"
+  /api/leave-balances/me:
+    get:
+      tags:
+      - leave-balance-controller-imp
+      operationId: getMyBalance
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/LeaveBalanceResponse"
+  /api/attendance:
+    get:
+      tags:
+      - attendance-controller-imp
+      operationId: getAllAttendances
+      parameters:
+      - name: date
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: employeeId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: pageable
+        in: query
+        required: true
+        schema:
+          $ref: "#/components/schemas/Pageable"
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageAttendanceResponse"
+  /api/attendance/{employeeId}:
+    get:
+      tags:
+      - attendance-controller-imp
+      operationId: getAttendancesByEmployeeId
+      parameters:
+      - name: employeeId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: pageable
+        in: query
+        required: true
+        schema:
+          $ref: "#/components/schemas/Pageable"
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageAttendanceResponse"
+  /api/attendance/me:
+    get:
+      tags:
+      - attendance-controller-imp
+      operationId: getMyAttendances
+      parameters:
+      - name: pageable
+        in: query
+        required: true
+        schema:
+          $ref: "#/components/schemas/Pageable"
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageAttendanceResponse"
+  /api/absences:
+    get:
+      tags:
+      - absence-controller-imp
+      operationId: getAllAbsences
+      parameters:
+      - name: pageable
+        in: query
+        required: true
+        schema:
+          $ref: "#/components/schemas/Pageable"
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageAbsenceResponse"
+  /api/absences/{id}:
+    get:
+      tags:
+      - absence-controller-imp
+      operationId: getAbsenceById
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AbsenceResponse"
+  /api/absences/my-absences:
+    get:
+      tags:
+      - absence-controller-imp
+      operationId: getMyAbsences
+      parameters:
+      - name: pageable
+        in: query
+        required: true
+        schema:
+          $ref: "#/components/schemas/Pageable"
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageAbsenceResponse"
+components:
+  schemas:
+    LeaveRequestDto:
+      type: object
+      properties:
+        leaveType:
+          type: string
+          enum:
+          - ANNUAL
+          - SICK
+          - MATERNITY
+          - UNPAID
+          - EXCEPTIONAL
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        reason:
+          type: string
+          minLength: 1
+      required:
+      - endDate
+      - leaveType
+      - reason
+      - startDate
+    LeaveResponseDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        employeeId:
+          type: integer
+          format: int64
+        type:
+          type: string
+          enum:
+          - ANNUAL
+          - SICK
+          - MATERNITY
+          - UNPAID
+          - EXCEPTIONAL
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        numberOfDays:
+          type: number
+        reason:
+          type: string
+        status:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+          - CANCELLED
+        rejectionReason:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        decisionDate:
+          type: string
+          format: date-time
+    BalanceAdjustmentRequest:
+      type: object
+      properties:
+        variation:
+          type: number
+          format: double
+        reason:
+          type: string
+          minLength: 1
+      required:
+      - reason
+      - variation
+    BalanceHistoryResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        employeeId:
+          type: integer
+          format: int64
+        variation:
+          type: number
+          format: double
+        reason:
+          type: string
+    LeaveBalanceResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        employeeId:
+          type: integer
+          format: int64
+        year:
+          type: integer
+          format: int32
+        annualEntitlement:
+          type: number
+          format: double
+        daysUsed:
+          type: number
+          format: double
+        remainingBalance:
+          type: number
+          format: double
+        histories:
+          type: array
+          items:
+            $ref: "#/components/schemas/BalanceHistoryResponse"
+    AttendanceResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        employeeId:
+          type: integer
+          format: int64
+        date:
+          type: string
+          format: date
+        checkInTime:
+          type: string
+          format: time-local
+        checkOutTime:
+          type: string
+          format: time-local
+        workDuration:
+          type: number
+          format: double
+    AbsenceJustificationRequest:
+      type: object
+      properties:
+        justification:
+          type: string
+          minLength: 1
+      required:
+      - justification
+    AbsenceResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        employeeId:
+          type: integer
+          format: int64
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        absenceType:
+          type: string
+          enum:
+          - ANNUAL_LEAVE
+          - JUSTIFIED
+          - UNJUSTIFIED
+        justification:
+          type: string
+        leaveRequestId:
+          type: integer
+          format: int64
+    Pageable:
+      type: object
+      properties:
+        page:
+          type: integer
+          format: int32
+          minimum: 0
+        size:
+          type: integer
+          format: int32
+          minimum: 1
+        sort:
+          type: array
+          items:
+            type: string
+    PageLeaveResponseDto:
+      type: object
+      properties:
+        totalPages:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        size:
+          type: integer
+          format: int32
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeaveResponseDto"
+        number:
+          type: integer
+          format: int32
+        sort:
+          $ref: "#/components/schemas/SortObject"
+        pageable:
+          $ref: "#/components/schemas/PageableObject"
+        numberOfElements:
+          type: integer
+          format: int32
+        first:
+          type: boolean
+        last:
+          type: boolean
+        empty:
+          type: boolean
+    PageableObject:
+      type: object
+      properties:
+        offset:
+          type: integer
+          format: int64
+        paged:
+          type: boolean
+        pageNumber:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        sort:
+          $ref: "#/components/schemas/SortObject"
+        unpaged:
+          type: boolean
+    SortObject:
+      type: object
+      properties:
+        empty:
+          type: boolean
+        sorted:
+          type: boolean
+        unsorted:
+          type: boolean
+    PageAttendanceResponse:
+      type: object
+      properties:
+        totalPages:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        size:
+          type: integer
+          format: int32
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttendanceResponse"
+        number:
+          type: integer
+          format: int32
+        sort:
+          $ref: "#/components/schemas/SortObject"
+        pageable:
+          $ref: "#/components/schemas/PageableObject"
+        numberOfElements:
+          type: integer
+          format: int32
+        first:
+          type: boolean
+        last:
+          type: boolean
+        empty:
+          type: boolean
+    PageAbsenceResponse:
+      type: object
+      properties:
+        totalPages:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        size:
+          type: integer
+          format: int32
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/AbsenceResponse"
+        number:
+          type: integer
+          format: int32
+        sort:
+          $ref: "#/components/schemas/SortObject"
+        pageable:
+          $ref: "#/components/schemas/PageableObject"
+        numberOfElements:
+          type: integer
+          format: int32
+        first:
+          type: boolean
+        last:
+          type: boolean
+        empty:
+          type: boolean
