@@ -2,9 +2,11 @@ package com.hrms.employee.service;
 
 import java.net.URI;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.hrms.employee.config.KeycloakAdminProperties;
 
@@ -82,6 +84,46 @@ public class KeycloakAdminClient {
         return userId;
     }
 
+    /**
+     * Returns Keycloak user IDs assigned to a realm role.
+     */
+    public List<String> getUserIdsByRealmRole(String roleName) {
+        String accessToken = getAdminAccessToken();
+        final int pageSize = 100;
+        int first = 0;
+        LinkedHashSet<String> userIds = new LinkedHashSet<>();
+
+        while (true) {
+            final int pageStart = first;
+            KeycloakUser[] users = restClient.get()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/admin/realms/{realm}/roles/{roleName}/users")
+                            .queryParam("first", pageStart)
+                            .queryParam("max", pageSize)
+                            .build(properties.realm(), roleName))
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                    .retrieve()
+                    .body(KeycloakUser[].class);
+
+            if (users == null || users.length == 0) {
+                break;
+            }
+
+            for (KeycloakUser user : users) {
+                if (user.id() != null && !user.id().isBlank()) {
+                    userIds.add(user.id());
+                }
+            }
+
+            if (users.length < pageSize) {
+                break;
+            }
+            first += users.length;
+        }
+
+        return List.copyOf(userIds);
+    }
+
     public void deleteUser(String userId) {
 
         String accessToken = getAdminAccessToken();
@@ -140,6 +182,11 @@ public class KeycloakAdminClient {
         }
 
         return token.accessToken();
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record KeycloakUser(
+            @JsonProperty("id") String id) {
     }
 
     private record TokenResponse(

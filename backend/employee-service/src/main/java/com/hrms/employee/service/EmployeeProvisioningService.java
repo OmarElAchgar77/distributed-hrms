@@ -3,6 +3,8 @@ package com.hrms.employee.service;
 import com.hrms.employee.dto.CreateEmployeeRequest;
 import com.hrms.employee.dto.EmployeeResponse;
 
+import java.util.List;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -58,5 +60,10 @@ public class EmployeeProvisioningService {
 
             throw databaseException;
         }
+    }
+    public List<EmployeeResponse> getHrAdminEmployees() {
+        List<String> keycloakIds =
+                keycloakAdminClient.getUserIdsByRealmRole("HR_ADMIN");
+        return employeeService.getEmployeesByKeycloakIds(keycloakIds);
     }
 }
