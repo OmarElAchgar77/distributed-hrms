@@ -1,4 +1,4 @@
-package com.dhrms.recruitment_service.config;
+package com.dhrms.recruitment_service.security;
 
 import com.dhrms.recruitment_service.security.CurrentUserArgumentResolver;
 import lombok.RequiredArgsConstructor;

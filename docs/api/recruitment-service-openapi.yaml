@@ -1,0 +1,1719 @@
+openapi: 3.1.0
+info:
+  title: D-HRMS Recruitment Service API
+  description: >-
+    Job offers, candidate profiles, applications, interviews, recruitment proposals
+    and onboarding files. Authentication is done with Keycloak JWT (realm roles
+    HR_ADMIN, MANAGER, CANDIDATE). Business events are published on the Kafka topic
+    hr.recruitment.events (application.submitted, application.status.changed,
+    application.accepted).
+  version: '1.0'
+servers:
+- url: http://localhost:8083
+  description: Local development server
+security:
+- bearerAuth: []
+tags:
+- name: job-offer-controller
+  description: Job offers (public read, HR_ADMIN management)
+- name: candidate-controller
+  description: Candidate profiles and documents
+- name: application-controller
+  description: Applications and their status workflow
+- name: interview-controller
+  description: Interviews
+- name: proposal-controller
+  description: Recruitment proposals
+- name: onboarding-controller
+  description: Onboarding files (HR_ADMIN only)
+- name: actuator
+  description: Health check
+paths:
+  /actuator/health:
+    get:
+      tags:
+      - actuator
+      summary: Health check (public)
+      operationId: health
+      security: []
+      responses:
+        '200':
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: UP
+  /api/job-offers:
+    get:
+      tags:
+      - job-offer-controller
+      summary: List job offers
+      description: >-
+        Public. Anonymous users and candidates only see PUBLISHED offers; the status
+        filter is honoured only for HR_ADMIN and MANAGER. Default sort is createdAt desc.
+      operationId: listJobOffers
+      security:
+      - {}
+      - bearerAuth: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/OfferStatus'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageResponseJobOfferResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    post:
+      tags:
+      - job-offer-controller
+      summary: Create a job offer (starts as DRAFT)
+      description: 'Roles: HR_ADMIN.'
+      operationId: createJobOffer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobOfferRequest'
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobOfferResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/job-offers/{id}:
+    get:
+      tags:
+      - job-offer-controller
+      summary: Get a job offer
+      description: >-
+        Public for PUBLISHED offers. A non-published offer returns 404 for anonymous
+        users and candidates (its existence is not revealed).
+      operationId: getJobOffer
+      security:
+      - {}
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobOfferResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+      - job-offer-controller
+      summary: Update a job offer
+      description: 'Roles: HR_ADMIN. A CLOSED or ARCHIVED offer cannot be modified (409).'
+      operationId: updateJobOffer
+      parameters:
+      - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobOfferRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobOfferResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+      - job-offer-controller
+      summary: Delete a job offer
+      description: 'Roles: HR_ADMIN. Only DRAFT offers can be deleted (409 otherwise).'
+      operationId: deleteJobOffer
+      parameters:
+      - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/job-offers/{id}/status:
+    patch:
+      tags:
+      - job-offer-controller
+      summary: Change the status of a job offer
+      description: >-
+        Roles: HR_ADMIN. Allowed transitions: DRAFT -> PUBLISHED -> CLOSED -> ARCHIVED.
+        An offer whose deadline has passed cannot be published. Any other transition
+        returns 409.
+      operationId: changeJobOfferStatus
+      parameters:
+      - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusUpdateRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobOfferResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/candidates:
+    get:
+      tags:
+      - candidate-controller
+      summary: List candidates
+      description: 'Roles: HR_ADMIN, MANAGER. Default sort is lastName asc.'
+      operationId: listCandidates
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageResponseCandidateResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+      - candidate-controller
+      summary: Create the candidate profile of the current user
+      description: >-
+        Roles: CANDIDATE. The profile is linked to the Keycloak subject (sub) of the
+        caller, never to an id sent by the client. One profile per user (409 otherwise).
+      operationId: createCandidate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CandidateRequest'
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CandidateResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/candidates/me:
+    get:
+      tags:
+      - candidate-controller
+      summary: Get the profile of the current user
+      operationId: getMyCandidateProfile
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CandidateResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/candidates/{id}:
+    get:
+      tags:
+      - candidate-controller
+      summary: Get a candidate profile
+      description: 'Roles: the profile owner, HR_ADMIN or MANAGER.'
+      operationId: getCandidate
+      parameters:
+      - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CandidateResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+      - candidate-controller
+      summary: Update a candidate profile
+      description: >-
+        Roles: the profile owner or HR_ADMIN. Degrees, work experiences and skills are
+        replaced by the lists sent in the request.
+      operationId: updateCandidate
+      parameters:
+      - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CandidateRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CandidateResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/candidates/{id}/documents:
+    post:
+      tags:
+      - candidate-controller
+      summary: Upload a CV or a cover letter
+      description: >-
+        Roles: CANDIDATE, profile owner only. PDF or DOCX, maximum 5 MB. The real file
+        content is checked, not only the extension. A previous file of the same type is
+        replaced. Files are stored on disk, never in the database.
+      operationId: uploadCandidateDocument
+      parameters:
+      - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                type:
+                  $ref: '#/components/schemas/DocumentType'
+                file:
+                  type: string
+                  format: binary
+              required:
+              - type
+              - file
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CandidateResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          description: File exceeds the maximum allowed size
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/candidates/{id}/documents/{type}:
+    get:
+      tags:
+      - candidate-controller
+      summary: Download a candidate document
+      description: >-
+        Roles: the profile owner, HR_ADMIN or MANAGER. This endpoint is an addition to
+        the team API contract.
+      operationId: downloadCandidateDocument
+      parameters:
+      - $ref: '#/components/parameters/IdPath'
+      - name: type
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/DocumentType'
+      responses:
+        '200':
+          description: The file
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/applications:
+    get:
+      tags:
+      - application-controller
+      summary: List applications
+      description: 'Roles: HR_ADMIN, MANAGER. Default sort is submittedAt desc.'
+      operationId: listApplications
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/ApplicationStatus'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageResponseApplicationResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+      - application-controller
+      summary: Submit an application
+      description: >-
+        Roles: CANDIDATE. Requires an existing candidate profile with an uploaded CV, a
+        PUBLISHED offer whose deadline has not passed, and no previous application to the
+        same offer (409 otherwise). Publishes the Kafka event application.submitted.
+      operationId: submitApplication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationRequest'
+      responses:
+        '201':
+          description: Created (status SUBMITTED)
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/applications/me:
+    get:
+      tags:
+      - application-controller
+      summary: List the applications of the current candidate
+      description: 'Roles: CANDIDATE. Most recent first.'
+      operationId: listMyApplications
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApplicationResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/applications/{id}:
+    get:
+      tags:
+      - application-controller
+      summary: Get an application
+      description: 'Roles: the candidate who owns it, HR_ADMIN or MANAGER.'
+      operationId: getApplication
+      parameters:
+      - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/applications/{id}/status:
+    patch:
+      tags:
+      - application-controller
+      summary: Change the status of an application
+      description: >-
+        Roles: HR_ADMIN, MANAGER. Only UNDER_REVIEW, SHORTLISTED and REJECTED can be set
+        manually. The other statuses are set by the interview, accept and proposal
+        workflows. Transitions follow the state machine (see ApplicationStatus); an
+        invalid transition returns 409. Publishes application.status.changed.
+      operationId: changeApplicationStatus
+      parameters:
+      - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationStatusRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/applications/{id}/withdraw:
+    post:
+      tags:
+      - application-controller
+      summary: Withdraw an application
+      description: >-
+        Roles: CANDIDATE who owns the application. Not possible once the application is
+        REJECTED, WITHDRAWN or OFFER_ACCEPTED (409). Publishes application.status.changed.
+      operationId: withdrawApplication
+      parameters:
+      - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: OK (status WITHDRAWN)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/applications/{id}/accept:
+    post:
+      tags:
+      - application-controller
+      summary: Accept a candidate after the interviews
+      description: >-
+        Roles: HR_ADMIN. Moves the application from INTERVIEW_COMPLETED to ACCEPTED
+        (409 from any other status). The proposal can then be sent. Publishes
+        application.status.changed.
+      operationId: acceptApplication
+      parameters:
+      - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: OK (status ACCEPTED)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/applications/{applicationId}/interviews:
+    get:
+      tags:
+      - interview-controller
+      summary: List the interviews of an application
+      description: >-
+        Roles: the candidate who owns the application, HR_ADMIN or MANAGER. The
+        evaluation and comments fields are only returned to HR_ADMIN and MANAGER. This
+        endpoint is an addition to the team API contract.
+      operationId: listInterviewsByApplication
+      parameters:
+      - $ref: '#/components/parameters/ApplicationIdPath'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InterviewResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+      - interview-controller
+      summary: Schedule an interview
+      description: >-
+        Roles: HR_ADMIN, MANAGER. The application must be SHORTLISTED (it becomes
+        INTERVIEW_SCHEDULED), or INTERVIEW_SCHEDULED with all previous interviews already
+        having a result. A location or a video link is required.
+      operationId: scheduleInterview
+      parameters:
+      - $ref: '#/components/parameters/ApplicationIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InterviewRequest'
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/interviews:
+    get:
+      tags:
+      - interview-controller
+      summary: List interviews
+      description: 'Roles: HR_ADMIN, MANAGER. Default sort is interviewDate desc.'
+      operationId: listInterviews
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageResponseInterviewResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/interviews/{id}:
+    get:
+      tags:
+      - interview-controller
+      summary: Get an interview
+      description: >-
+        Roles: the candidate concerned, HR_ADMIN or MANAGER. The evaluation and comments
+        fields are hidden from the candidate.
+      operationId: getInterview
+      parameters:
+      - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+      - interview-controller
+      summary: Update an interview
+      description: 'Roles: HR_ADMIN, MANAGER. An interview with a recorded result cannot be modified (409).'
+      operationId: updateInterview
+      parameters:
+      - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InterviewRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/interviews/{id}/result:
+    patch:
+      tags:
+      - interview-controller
+      summary: Record the result of an interview
+      description: >-
+        Roles: HR_ADMIN, MANAGER. PASSED or FAILED moves the application to
+        INTERVIEW_COMPLETED. ADDITIONAL_INTERVIEW keeps it INTERVIEW_SCHEDULED so that
+        another interview can be scheduled. A result can be recorded only once (409).
+        The final decision (accept or reject) is taken afterwards.
+      operationId: recordInterviewResult
+      parameters:
+      - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InterviewResultRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/applications/{applicationId}/proposals:
+    post:
+      tags:
+      - proposal-controller
+      summary: Send a recruitment proposal
+      description: >-
+        Roles: HR_ADMIN. The application must be ACCEPTED and must not already have a
+        proposal (409 otherwise). The application becomes OFFER_SENT.
+      operationId: sendProposal
+      parameters:
+      - $ref: '#/components/parameters/ApplicationIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProposalRequest'
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/applications/{applicationId}/proposal:
+    get:
+      tags:
+      - proposal-controller
+      summary: Get the proposal of an application
+      description: >-
+        Roles: the candidate concerned or HR_ADMIN. The salary is confidential. This
+        endpoint is an addition to the team API contract (the candidate needs it to find
+        the proposal id).
+      operationId: getProposalByApplication
+      parameters:
+      - $ref: '#/components/parameters/ApplicationIdPath'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/proposals/{id}:
+    get:
+      tags:
+      - proposal-controller
+      summary: Get a proposal
+      description: 'Roles: the candidate concerned or HR_ADMIN.'
+      operationId: getProposal
+      parameters:
+      - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/proposals/{id}/respond:
+    patch:
+      tags:
+      - proposal-controller
+      summary: Accept or reject a proposal
+      description: >-
+        Roles: CANDIDATE concerned by the proposal. A proposal can be answered only once
+        (409). ACCEPTED moves the application to OFFER_ACCEPTED, creates the onboarding
+        file and publishes application.accepted. REJECTED moves the application to
+        REJECTED and creates no onboarding file.
+      operationId: respondToProposal
+      parameters:
+      - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProposalRespondRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/onboarding:
+    post:
+      tags:
+      - onboarding-controller
+      summary: Create an onboarding file manually
+      description: >-
+        Roles: HR_ADMIN. The file is normally created automatically when the candidate
+        accepts the proposal. Manual creation requires an ACCEPTED proposal without an
+        existing file (409 otherwise).
+      operationId: createOnboarding
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnboardingRequest'
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnboardingDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/onboarding/{id}:
+    get:
+      tags:
+      - onboarding-controller
+      summary: Get an onboarding file
+      description: 'Roles: HR_ADMIN.'
+      operationId: getOnboarding
+      parameters:
+      - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnboardingDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/onboarding/{id}/status:
+    patch:
+      tags:
+      - onboarding-controller
+      summary: Update the status of an onboarding file
+      description: >-
+        Roles: HR_ADMIN. Only COMPLETED or CANCELLED can be set, and only while the file
+        is IN_PROGRESS (409 otherwise).
+      operationId: updateOnboardingStatus
+      parameters:
+      - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnboardingStatusRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnboardingDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/onboarding/{id}/steps:
+    patch:
+      tags:
+      - onboarding-controller
+      summary: Replace the completed steps of an onboarding file
+      description: >-
+        Roles: HR_ADMIN. The list replaces the previous one and duplicates are removed.
+        Step names must be UPPER_SNAKE_CASE. Only possible while the file is IN_PROGRESS
+        (409 otherwise).
+      operationId: updateOnboardingSteps
+      parameters:
+      - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnboardingStepsRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnboardingDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+components:
+  parameters:
+    IdPath:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    ApplicationIdPath:
+      name: applicationId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Zero-based page index.
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        default: 0
+    Size:
+      name: size
+      in: query
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        default: 20
+    Sort:
+      name: sort
+      in: query
+      required: false
+      description: 'Sort criteria, for example sort=createdAt,desc.'
+      schema:
+        type: array
+        items:
+          type: string
+  responses:
+    BadRequest:
+      description: >-
+        Invalid request: VALIDATION_ERROR (with field details), MALFORMED_REQUEST or BAD_REQUEST.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Missing, invalid or expired token (UNAUTHORIZED).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Role or ownership not sufficient (FORBIDDEN).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Resource not found (RESOURCE_NOT_FOUND).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Business rule violated or data conflict (BUSINESS_RULE_VIOLATION, DATA_CONFLICT).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    OfferStatus:
+      type: string
+      enum:
+      - DRAFT
+      - PUBLISHED
+      - CLOSED
+      - ARCHIVED
+    EducationLevel:
+      type: string
+      enum:
+      - BAC
+      - BAC_2
+      - BACHELOR
+      - MASTER
+      - DOCTORATE
+    ApplicationStatus:
+      type: string
+      description: >-
+        State machine. SUBMITTED -> UNDER_REVIEW -> SHORTLISTED -> INTERVIEW_SCHEDULED ->
+        INTERVIEW_COMPLETED -> ACCEPTED -> OFFER_SENT -> OFFER_ACCEPTED. REJECTED is
+        reachable from every non-final status. WITHDRAWN is set by the candidate. Final
+        statuses: REJECTED, WITHDRAWN, OFFER_ACCEPTED.
+      enum:
+      - SUBMITTED
+      - UNDER_REVIEW
+      - SHORTLISTED
+      - INTERVIEW_SCHEDULED
+      - INTERVIEW_COMPLETED
+      - ACCEPTED
+      - REJECTED
+      - OFFER_SENT
+      - OFFER_ACCEPTED
+      - WITHDRAWN
+    InterviewResult:
+      type: string
+      enum:
+      - PASSED
+      - FAILED
+      - ADDITIONAL_INTERVIEW
+    ProposalResponse:
+      type: string
+      enum:
+      - ACCEPTED
+      - REJECTED
+    OnboardingStatus:
+      type: string
+      enum:
+      - IN_PROGRESS
+      - COMPLETED
+      - CANCELLED
+    DocumentType:
+      type: string
+      enum:
+      - CV
+      - COVER_LETTER
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+          format: int32
+        code:
+          type: string
+          example: VALIDATION_ERROR
+        message:
+          type: string
+        path:
+          type: string
+        details:
+          type:
+          - object
+          - 'null'
+          description: Field-level validation errors (field name -> message).
+          additionalProperties:
+            type: string
+    StatusUpdateRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/OfferStatus'
+      required:
+      - status
+    JobOfferRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+        category:
+          type: string
+          maxLength: 100
+        educationLevel:
+          $ref: '#/components/schemas/EducationLevel'
+        requiredExperience:
+          type: string
+          maxLength: 100
+        duration:
+          type: string
+          maxLength: 100
+        numberOfPositions:
+          type: integer
+          format: int32
+          minimum: 1
+        deadline:
+          type: string
+          format: date
+          description: Must be in the future.
+        createdById:
+          type: integer
+          format: int64
+          description: Employee id of the creator (owned by Employee Service).
+        managerId:
+          type: integer
+          format: int64
+          description: Employee id of the manager in charge (owned by Employee Service).
+        skills:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+          description: Skill labels; unknown skills are created.
+      required:
+      - title
+    JobOfferResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        educationLevel:
+          $ref: '#/components/schemas/EducationLevel'
+        requiredExperience:
+          type: string
+        duration:
+          type: string
+        numberOfPositions:
+          type: integer
+          format: int32
+        deadline:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/OfferStatus'
+        createdById:
+          type: integer
+          format: int64
+        managerId:
+          type: integer
+          format: int64
+        skills:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+    PageResponseJobOfferResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobOfferResponse'
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    DegreeDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        title:
+          type: string
+          maxLength: 200
+        institution:
+          type: string
+          maxLength: 200
+        graduationYear:
+          type: integer
+          format: int32
+          minimum: 1950
+          maximum: 2100
+      required:
+      - title
+    WorkExperienceDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        jobTitle:
+          type: string
+          maxLength: 150
+        company:
+          type: string
+          maxLength: 150
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+          description: Must not be before startDate.
+        description:
+          type: string
+      required:
+      - jobTitle
+    CandidateRequest:
+      type: object
+      description: The Keycloak id is taken from the token, never from the request.
+      properties:
+        lastName:
+          type: string
+          maxLength: 100
+        firstName:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          maxLength: 150
+        phone:
+          type: string
+          maxLength: 30
+        education:
+          type: string
+          maxLength: 200
+        degrees:
+          type: array
+          items:
+            $ref: '#/components/schemas/DegreeDto'
+        workExperiences:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkExperienceDto'
+        skills:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+      required:
+      - lastName
+      - firstName
+      - email
+    CandidateResponse:
+      type: object
+      description: The file paths of the CV and cover letter are never exposed.
+      properties:
+        id:
+          type: integer
+          format: int64
+        lastName:
+          type: string
+        firstName:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        education:
+          type: string
+        hasCv:
+          type: boolean
+        hasCoverLetter:
+          type: boolean
+        degrees:
+          type: array
+          items:
+            $ref: '#/components/schemas/DegreeDto'
+        workExperiences:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkExperienceDto'
+        skills:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+    PageResponseCandidateResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/CandidateResponse'
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    ApplicationRequest:
+      type: object
+      properties:
+        jobOfferId:
+          type: integer
+          format: int64
+      required:
+      - jobOfferId
+    ApplicationStatusRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          description: Only these values are accepted for a manual change.
+          enum:
+          - UNDER_REVIEW
+          - SHORTLISTED
+          - REJECTED
+      required:
+      - status
+    ApplicationResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        candidateId:
+          type: integer
+          format: int64
+        candidateName:
+          type: string
+        jobOfferId:
+          type: integer
+          format: int64
+        jobOfferTitle:
+          type: string
+        submittedAt:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/ApplicationStatus'
+    PageResponseApplicationResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApplicationResponse'
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    InterviewRequest:
+      type: object
+      description: At least one of location and videoLink is required.
+      properties:
+        interviewDate:
+          type: string
+          format: date
+          description: Today or a future date.
+        interviewTime:
+          type: string
+          format: partial-time
+          example: '10:30:00'
+        location:
+          type: string
+          maxLength: 200
+        videoLink:
+          type: string
+          maxLength: 500
+        instructions:
+          type: string
+        interviewerId:
+          type: integer
+          format: int64
+          description: Employee id of the interviewer (owned by Employee Service).
+      required:
+      - interviewDate
+      - interviewTime
+    InterviewResultRequest:
+      type: object
+      properties:
+        result:
+          $ref: '#/components/schemas/InterviewResult'
+        evaluation:
+          type: string
+        comments:
+          type: string
+      required:
+      - result
+    InterviewResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        applicationId:
+          type: integer
+          format: int64
+        candidateName:
+          type: string
+        jobOfferTitle:
+          type: string
+        interviewerId:
+          type: integer
+          format: int64
+        interviewDate:
+          type: string
+          format: date
+        interviewTime:
+          type: string
+          format: partial-time
+        location:
+          type: string
+        videoLink:
+          type: string
+        instructions:
+          type: string
+        result:
+          type:
+          - string
+          - 'null'
+          enum:
+          - PASSED
+          - FAILED
+          - ADDITIONAL_INTERVIEW
+          - null
+          description: Null until a result is recorded.
+        evaluation:
+          type:
+          - string
+          - 'null'
+          description: Internal note, null for the candidate.
+        comments:
+          type:
+          - string
+          - 'null'
+          description: Internal note, null for the candidate.
+    PageResponseInterviewResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/InterviewResponse'
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    ProposalRequest:
+      type: object
+      properties:
+        proposedSalary:
+          type: number
+          minimum: 0.01
+          description: Monetary amount, handled as BigDecimal on the server.
+        plannedStartDate:
+          type: string
+          format: date
+          description: Today or a future date.
+      required:
+      - proposedSalary
+      - plannedStartDate
+    ProposalRespondRequest:
+      type: object
+      properties:
+        response:
+          $ref: '#/components/schemas/ProposalResponse'
+      required:
+      - response
+    ProposalDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        applicationId:
+          type: integer
+          format: int64
+        proposedSalary:
+          type: number
+        plannedStartDate:
+          type: string
+          format: date
+        sentDate:
+          type: string
+          format: date
+        responseDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        response:
+          type:
+          - string
+          - 'null'
+          enum:
+          - ACCEPTED
+          - REJECTED
+          - null
+          description: Null until the candidate answers.
+    OnboardingRequest:
+      type: object
+      properties:
+        proposalId:
+          type: integer
+          format: int64
+      required:
+      - proposalId
+    OnboardingStatusRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/OnboardingStatus'
+      required:
+      - status
+    OnboardingStepsRequest:
+      type: object
+      properties:
+        steps:
+          type: array
+          items:
+            type: string
+            pattern: ^[A-Z_]{1,50}$
+            example: CONTRACT_SIGNED
+      required:
+      - steps
+    OnboardingDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        proposalId:
+          type: integer
+          format: int64
+        applicationId:
+          type: integer
+          format: int64
+        candidateName:
+          type: string
+        createdEmployeeId:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Filled once Employee Service has created the employee.
+        createdDate:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/OnboardingStatus'
+        completedSteps:
+          type: array
+          items:
+            type: string
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

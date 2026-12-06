@@ -50,3 +50,7 @@ app:
     upload-dir: ${UPLOAD_DIR:./uploads}
   kafka:
     topic: hr.recruitment.events
+springdoc:
+  swagger-ui:
+    url: /recruitment-service-openapi.yaml
+    disable-swagger-default-url: true

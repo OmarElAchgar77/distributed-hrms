@@ -29,6 +29,31 @@ services:
     networks:
       - hrms-network
 
+  recruitment-service:
+    build:
+      context: ../../backend/recruitment-service
+      dockerfile: Dockerfile
+    container_name: hrms-recruitment-service
+    restart: unless-stopped
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/hrms_recruitment?useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: ${RECRUITMENT_DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${RECRUITMENT_DB_PASSWORD}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      KEYCLOAK_ISSUER_URI: http://localhost:8081/realms/hrms
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/hrms/protocol/openid-connect/certs
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - recruitment_uploads:/app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    networks:
+      - hrms-network
   eureka-server:
     build: ../../backend/discovery-service
     container_name: hrms-eureka
@@ -37,3 +62,5 @@ services:
       - "8761:8761"
     networks:
       - hrms-network
+volumes:
+  recruitment_uploads:

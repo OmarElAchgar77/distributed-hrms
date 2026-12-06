@@ -34,6 +34,12 @@ public class SecurityConfig {
                     .accessDeniedHandler(errorHandlers))
             .authorizeHttpRequests(auth -> auth
                 // ---- routes publiques ----
+                .requestMatchers(
+    "/swagger-ui.html",
+    "/swagger-ui/**",
+    "/v3/api-docs/**",
+    "/recruitment-service-openapi.yaml"
+).permitAll()
                 .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/job-offers", "/api/job-offers/*").permitAll()
 
