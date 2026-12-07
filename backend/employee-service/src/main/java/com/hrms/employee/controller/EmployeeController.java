@@ -1,5 +1,7 @@
 package com.hrms.employee.controller;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+
 import java.util.List;
 import java.util.Map;
 
@@ -54,6 +56,7 @@ public class EmployeeController {
     }
 
     // Public health check
+    @SecurityRequirements
     @GetMapping("/health")
     public Map<String, String> health() {
         return Map.of(
@@ -78,7 +81,7 @@ public class EmployeeController {
 
     // Get the authenticated employee's own profile
     @GetMapping("/me")
-    @PreAuthorize("hasAnyRole('HR_ADMIN', 'MANAGER', 'EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('HR_ADMIN', 'MANAGER', 'EMPLOYEE', 'SERVICE')")
     public ResponseEntity<EmployeeResponse> getMyProfile(
             @AuthenticationPrincipal Jwt jwt) {
 
@@ -91,7 +94,7 @@ public class EmployeeController {
     }
 
     @GetMapping("/hr-admins")
-    @PreAuthorize("hasAnyRole('HR_ADMIN', 'MANAGER')")
+    @PreAuthorize("hasAnyRole('HR_ADMIN', 'MANAGER', 'SERVICE')")
     public ResponseEntity<List<EmployeeResponse>> getHrAdminEmployees() {
         return ResponseEntity.ok(
                 employeeProvisioningService.getHrAdminEmployees());
@@ -119,7 +122,7 @@ public class EmployeeController {
 
     // Keycloak user ID lookup. UUID pattern avoids conflict with numeric IDs.
     @GetMapping("/{keycloakId:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}")
-    @PreAuthorize("hasAnyRole('HR_ADMIN', 'MANAGER', 'EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('HR_ADMIN', 'MANAGER', 'EMPLOYEE'), 'SERVICE'")
     public ResponseEntity<EmployeeResponse> getEmployeeByKeycloakId(
             @PathVariable String keycloakId,
             @AuthenticationPrincipal Jwt jwt,
@@ -206,7 +209,7 @@ public class EmployeeController {
 
     // Update an employee — HR_ADMIN only
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('HR_ADMIN')")
+    @PreAuthorize("hasRole('HR_ADMIN'), 'SERVICE'")
     public ResponseEntity<EmployeeResponse> updateEmployee(
             @PathVariable Long id,
             @Valid @RequestBody UpdateEmployeeRequest request) {
@@ -309,7 +312,7 @@ public class EmployeeController {
     }
 
     @GetMapping("/{id}/team")
-    @PreAuthorize("hasAnyRole('HR_ADMIN', 'MANAGER')")
+    @PreAuthorize("hasAnyRole('HR_ADMIN', 'MANAGER', 'SERVICE')")
     public ResponseEntity<List<EmployeeResponse>> getEmployeeTeam(
             @PathVariable Long id,
             @AuthenticationPrincipal Jwt jwt,
