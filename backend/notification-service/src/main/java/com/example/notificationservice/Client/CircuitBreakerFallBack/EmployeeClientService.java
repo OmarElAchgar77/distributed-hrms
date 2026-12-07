@@ -6,11 +6,12 @@ import com.example.notificationservice.Exceptions.ServiceUnavailableException.Se
 import com.example.notificationservice.dto.EmployeeDTO.EmployeeResponseDto;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.List;
-
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class EmployeeClientService {
@@ -82,6 +83,7 @@ public class EmployeeClientService {
         );
     }
     private List<EmployeeResponseDto> hrAdminsFallback(Throwable ex) {
+        log.error("getHrAdmins failed", ex);
         throw new ServiceUnavailableException(
                 "Unable to retrieve HR admins"
         );
