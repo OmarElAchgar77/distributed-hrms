@@ -55,6 +55,7 @@ services:
       SPRING_REDIS_HOST: redis
       KEYCLOAK_ISSUER_URI: http://localhost:8081/realms/hrms
       KEYCLOAK_JWK_URI: http://keycloak:8080/realms/hrms/protocol/openid-connect/certs
+      KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/hrms/protocol/openid-connect/token
 
     depends_on:
       mysql:

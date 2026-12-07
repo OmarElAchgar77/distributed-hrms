@@ -1,4 +1,4 @@
-{
+{  "priority": 1,
   "request": {
     "method": "GET",
     "url": "/api/employees/hr-admins"
@@ -13,17 +13,13 @@
         "id": 1,
         "firstName": "Ahmed",
         "lastName": "HR",
-        "email": "ahmed.hr@hrms.ma",
-        "managerId": null,
-        "active": true
+        "email": "ahmed.hr@hrms.ma"
       },
       {
         "id": 2,
         "firstName": "Nadia",
         "lastName": "Benali",
-        "email": "nadia.benali@hrms.ma",
-        "managerId": null,
-        "active": true
+        "email": "nadia.benali@hrms.ma"
       }
     ]
   }
