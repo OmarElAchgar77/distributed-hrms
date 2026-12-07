@@ -1,0 +1,1231 @@
+openapi: 3.1.0
+info:
+  title: D-HRMS Employee Service API
+  description: "Employee management, departments, positions, contracts, documents\
+    \ and bank accounts."
+  version: "1.0"
+servers:
+- url: http://localhost:8080
+  description: Generated server url
+security:
+- bearerAuth: []
+paths:
+  /api/positions/{id}:
+    get:
+      tags:
+      - position-controller
+      operationId: getPositionById
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PositionResponse"
+    put:
+      tags:
+      - position-controller
+      operationId: updatePosition
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePositionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PositionResponse"
+    delete:
+      tags:
+      - position-controller
+      operationId: deletePosition
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+  /api/employees/{id}:
+    get:
+      tags:
+      - employee-controller
+      operationId: getEmployeeById
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EmployeeResponse"
+    put:
+      tags:
+      - employee-controller
+      operationId: updateEmployee
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEmployeeRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EmployeeResponse"
+  /api/employees/{employeeId}/bank-account:
+    get:
+      tags:
+      - bank-account-controller
+      operationId: getBankAccount
+      parameters:
+      - name: employeeId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/BankAccountResponse"
+    put:
+      tags:
+      - bank-account-controller
+      operationId: updateBankAccount
+      parameters:
+      - name: employeeId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBankAccountRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/BankAccountResponse"
+    post:
+      tags:
+      - bank-account-controller
+      operationId: createBankAccount
+      parameters:
+      - name: employeeId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBankAccountRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/BankAccountResponse"
+  /api/departments/{id}:
+    get:
+      tags:
+      - department-controller
+      operationId: getDepartmentById
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DepartmentResponse"
+    put:
+      tags:
+      - department-controller
+      operationId: updateDepartment
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateDepartmentRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DepartmentResponse"
+    delete:
+      tags:
+      - department-controller
+      operationId: deleteDepartment
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+  /api/departments/{id}/manager:
+    put:
+      tags:
+      - department-controller
+      operationId: assignDepartmentManager
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignDepartmentManagerRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DepartmentResponse"
+  /api/contracts/{id}:
+    get:
+      tags:
+      - contract-controller
+      operationId: getContractById
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ContractResponse"
+    put:
+      tags:
+      - contract-controller
+      operationId: updateContract
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateContractRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ContractResponse"
+  /api/positions:
+    get:
+      tags:
+      - position-controller
+      operationId: getPositions
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PositionResponse"
+    post:
+      tags:
+      - position-controller
+      operationId: createPosition
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePositionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PositionResponse"
+  /api/employees:
+    get:
+      tags:
+      - employee-controller
+      operationId: getAllEmployees
+      parameters:
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: departmentId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: positionId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: active
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageEmployeeResponse"
+    post:
+      tags:
+      - employee-controller
+      operationId: createEmployee
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEmployeeRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EmployeeResponse"
+  /api/employees/{employeeId}/documents:
+    get:
+      tags:
+      - employee-controller
+      operationId: getEmployeeDocuments
+      parameters:
+      - name: employeeId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EmployeeDocumentResponse"
+    post:
+      tags:
+      - employee-controller
+      operationId: uploadEmployeeDocument
+      parameters:
+      - name: employeeId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: documentType
+        in: query
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+              - file
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EmployeeDocumentResponse"
+  /api/employees/{employeeId}/contracts:
+    get:
+      tags:
+      - employee-controller
+      operationId: getEmployeeContracts
+      parameters:
+      - name: employeeId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ContractResponse"
+    post:
+      tags:
+      - employee-controller
+      operationId: createContract
+      parameters:
+      - name: employeeId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateContractRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ContractResponse"
+  /api/departments:
+    get:
+      tags:
+      - department-controller
+      operationId: getDepartments
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DepartmentResponse"
+    post:
+      tags:
+      - department-controller
+      operationId: createDepartment
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDepartmentRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DepartmentResponse"
+  /api/departments/{id}/employees:
+    get:
+      tags:
+      - department-controller
+      operationId: getDepartmentEmployees
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DepartmentEmployeeResponse"
+    post:
+      tags:
+      - department-controller
+      operationId: assignEmployeeToDepartment
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignEmployeeDepartmentRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EmployeeResponse"
+  /api/employees/{id}/status:
+    patch:
+      tags:
+      - employee-controller
+      operationId: updateEmployeeStatus
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEmployeeStatusRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EmployeeResponse"
+  /api/contracts/{id}/status:
+    patch:
+      tags:
+      - contract-controller
+      operationId: updateContractStatus
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateContractStatusRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ContractResponse"
+  /api/employees/{keycloakId}:
+    get:
+      tags:
+      - employee-controller
+      operationId: getEmployeeByKeycloakId
+      parameters:
+      - name: keycloakId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EmployeeResponse"
+  /api/employees/{id}/team:
+    get:
+      tags:
+      - employee-controller
+      operationId: getEmployeeTeam
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EmployeeResponse"
+  /api/employees/{id}/manager:
+    get:
+      tags:
+      - employee-controller
+      operationId: getEmployeeManager
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EmployeeResponse"
+  /api/employees/me:
+    get:
+      tags:
+      - employee-controller
+      operationId: getMyProfile
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EmployeeResponse"
+  /api/employees/hr-admins:
+    get:
+      tags:
+      - employee-controller
+      operationId: getHrAdminEmployees
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EmployeeResponse"
+  /api/employees/health:
+    get:
+      tags:
+      - employee-controller
+      operationId: health
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+  /api/documents/{id}:
+    get:
+      tags:
+      - document-controller
+      operationId: downloadDocument
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+    delete:
+      tags:
+      - document-controller
+      operationId: deleteDocument
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+components:
+  schemas:
+    UpdatePositionRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 255
+          minLength: 0
+        description:
+          type: string
+      required:
+      - title
+    PositionResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        description:
+          type: string
+        employeeCount:
+          type: integer
+          format: int64
+    UpdateEmployeeRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+          maxLength: 255
+          minLength: 0
+        lastName:
+          type: string
+          maxLength: 255
+          minLength: 0
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          minLength: 0
+        phoneNumber:
+          type: string
+          maxLength: 255
+          minLength: 0
+        employeeNumber:
+          type: string
+          maxLength: 255
+          minLength: 0
+        birthDate:
+          type: string
+          format: date
+        address:
+          type: string
+          maxLength: 255
+          minLength: 0
+        hireDate:
+          type: string
+          format: date
+        departmentId:
+          type: integer
+          format: int64
+        positionId:
+          type: integer
+          format: int64
+        managerId:
+          type: integer
+          format: int64
+      required:
+      - departmentId
+      - email
+      - employeeNumber
+      - firstName
+      - hireDate
+      - lastName
+      - positionId
+    EmployeeResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        keycloakId:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        phoneNumber:
+          type: string
+        employeeNumber:
+          type: string
+        birthDate:
+          type: string
+          format: date
+        address:
+          type: string
+        hireDate:
+          type: string
+          format: date
+        departmentId:
+          type: integer
+          format: int64
+        departmentName:
+          type: string
+        positionId:
+          type: integer
+          format: int64
+        positionTitle:
+          type: string
+        managerId:
+          type: integer
+          format: int64
+        active:
+          type: boolean
+    UpdateBankAccountRequest:
+      type: object
+      properties:
+        bankName:
+          type: string
+          maxLength: 255
+          minLength: 0
+        bankAccountNumber:
+          type: string
+          maxLength: 255
+          minLength: 0
+      required:
+      - bankAccountNumber
+      - bankName
+    BankAccountResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        employeeId:
+          type: integer
+          format: int64
+        bankName:
+          type: string
+        bankAccountNumber:
+          type: string
+    UpdateDepartmentRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          minLength: 0
+        description:
+          type: string
+      required:
+      - name
+    DepartmentResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        description:
+          type: string
+        headEmployeeId:
+          type: integer
+          format: int64
+        employeeCount:
+          type: integer
+          format: int64
+    AssignDepartmentManagerRequest:
+      type: object
+      properties:
+        employeeId:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+      required:
+      - employeeId
+    UpdateContractRequest:
+      type: object
+      properties:
+        contractType:
+          type: string
+          enum:
+          - PERMANENT
+          - FIXED_TERM
+          - INTERNSHIP
+          - FREELANCE
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+      required:
+      - contractType
+      - startDate
+    ContractResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        employeeId:
+          type: integer
+          format: int64
+        contractType:
+          type: string
+          enum:
+          - PERMANENT
+          - FIXED_TERM
+          - INTERNSHIP
+          - FREELANCE
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - TERMINATED
+          - SUSPENDED
+    CreatePositionRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 255
+          minLength: 0
+        description:
+          type: string
+      required:
+      - title
+    CreateEmployeeRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+          maxLength: 255
+          minLength: 0
+        lastName:
+          type: string
+          maxLength: 255
+          minLength: 0
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          minLength: 0
+        phoneNumber:
+          type: string
+          maxLength: 255
+          minLength: 0
+        employeeNumber:
+          type: string
+          maxLength: 255
+          minLength: 0
+        birthDate:
+          type: string
+          format: date
+        address:
+          type: string
+          maxLength: 255
+          minLength: 0
+        hireDate:
+          type: string
+          format: date
+        departmentId:
+          type: integer
+          format: int64
+        positionId:
+          type: integer
+          format: int64
+        managerId:
+          type: integer
+          format: int64
+      required:
+      - departmentId
+      - email
+      - employeeNumber
+      - firstName
+      - hireDate
+      - lastName
+      - positionId
+    EmployeeDocumentResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        employeeId:
+          type: integer
+          format: int64
+        documentType:
+          type: string
+        fileName:
+          type: string
+        uploadedDate:
+          type: string
+          format: date
+    CreateContractRequest:
+      type: object
+      properties:
+        contractType:
+          type: string
+          enum:
+          - PERMANENT
+          - FIXED_TERM
+          - INTERNSHIP
+          - FREELANCE
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+      required:
+      - contractType
+      - startDate
+    CreateBankAccountRequest:
+      type: object
+      properties:
+        bankName:
+          type: string
+          maxLength: 255
+          minLength: 0
+        bankAccountNumber:
+          type: string
+          maxLength: 255
+          minLength: 0
+      required:
+      - bankAccountNumber
+      - bankName
+    CreateDepartmentRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          minLength: 0
+        description:
+          type: string
+      required:
+      - name
+    AssignEmployeeDepartmentRequest:
+      type: object
+      properties:
+        employeeId:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+        departmentId:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+      required:
+      - departmentId
+      - employeeId
+    UpdateEmployeeStatusRequest:
+      type: object
+      properties:
+        active:
+          type: boolean
+        changeReason:
+          type: string
+        effectiveDate:
+          type: string
+          format: date
+      required:
+      - active
+    UpdateContractStatusRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - TERMINATED
+          - SUSPENDED
+      required:
+      - status
+    PageEmployeeResponse:
+      type: object
+      properties:
+        totalPages:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        size:
+          type: integer
+          format: int32
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/EmployeeResponse"
+        number:
+          type: integer
+          format: int32
+        sort:
+          $ref: "#/components/schemas/SortObject"
+        pageable:
+          $ref: "#/components/schemas/PageableObject"
+        numberOfElements:
+          type: integer
+          format: int32
+        first:
+          type: boolean
+        last:
+          type: boolean
+        empty:
+          type: boolean
+    PageableObject:
+      type: object
+      properties:
+        offset:
+          type: integer
+          format: int64
+        paged:
+          type: boolean
+        pageNumber:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        sort:
+          $ref: "#/components/schemas/SortObject"
+        unpaged:
+          type: boolean
+    SortObject:
+      type: object
+      properties:
+        empty:
+          type: boolean
+        sorted:
+          type: boolean
+        unsorted:
+          type: boolean
+    DepartmentEmployeeResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        employeeNumber:
+          type: string
+        positionTitle:
+          type: string
+        managerId:
+          type: integer
+          format: int64
+        active:
+          type: boolean
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

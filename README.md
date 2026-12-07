@@ -7,12 +7,10 @@ distributed microservices architecture.
 
 - Frontend: React
 - Backend: Spring Boot
-- Recruitment Backend: Laravel
 - Messaging: Apache Kafka
 - Database: PostgreSQL
 - Authentication: Keycloak
 - Containerization: Docker
-- CI/CD: GitHub Actions
 
 ## Architecture
 
@@ -30,7 +28,6 @@ asynchronous events through Apache Kafka.
 ## Project Structure
 
 - backend/: Spring Boot services
-- recruitment-service/: Laravel service
 - frontend/: React application
 - infrastructure/: Docker, Kafka, Keycloak and Nginx
 - docs/: Project documentation

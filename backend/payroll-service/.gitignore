@@ -1,0 +1,11 @@
+/target/
+*.log
+hs_err_pid*.log
+replay_pid*.log
+/uploads/
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+.patch-backup-*/
