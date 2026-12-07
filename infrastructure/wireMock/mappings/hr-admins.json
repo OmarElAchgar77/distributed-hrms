@@ -1,0 +1,26 @@
+{  "priority": 1,
+  "request": {
+    "method": "GET",
+    "url": "/api/employees/hr-admins"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": [
+      {
+        "id": 1,
+        "firstName": "Ahmed",
+        "lastName": "HR",
+        "email": "ahmed.hr@hrms.ma"
+      },
+      {
+        "id": 2,
+        "firstName": "Nadia",
+        "lastName": "Benali",
+        "email": "nadia.benali@hrms.ma"
+      }
+    ]
+  }
+}
