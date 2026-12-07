@@ -1,0 +1,30 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPathPattern": "/api/employees/[0-9]+/team"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": [
+      {
+        "id": 2,
+        "firstName": "Sara",
+        "lastName": "Alami",
+        "email": "sara.alami@hrms.ma",
+        "managerId": 4,
+        "active": true
+      },
+      {
+        "id": 3,
+        "firstName": "Youssef",
+        "lastName": "Bennani",
+        "email": "youssef.bennani@hrms.ma",
+        "managerId": 4,
+        "active": true
+      }
+    ]
+  }
+}
