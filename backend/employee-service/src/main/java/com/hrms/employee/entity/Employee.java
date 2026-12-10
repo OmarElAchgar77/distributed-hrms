@@ -128,7 +128,7 @@ public class Employee extends User {
     private Department departmentLed;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "manager_id")
+    @JoinColumn(name = "manager_id",nullable = true)
     private Employee manager;
 
     @OneToMany(mappedBy = "manager")

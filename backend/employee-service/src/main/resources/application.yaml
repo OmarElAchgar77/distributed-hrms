@@ -3,20 +3,20 @@ spring:
     name: employee-service
 
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/hrms_employee
+    url: ${EMPLOYEE_DB_URL}
     username: ${EMPLOYEE_DB_USER}
     password: ${EMPLOYEE_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: update
     show-sql: true
     open-in-view: false
 
@@ -24,15 +24,28 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:8081/realms/hrms
+          issuer-uri: ${KEYCLOAK_ISSUER_URI}
+          jwk-set-uri: ${KEYCLOAK_JWK_URI}
 
 employee:
   documents:
     storage-dir: ./uploads/employee-documents
 
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            client-id: employee-service-client
+            client-secret: ${KEYCLOAK_CLIENT_SECRET}
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak:
+            token-uri: ${KEYCLOAK_TOKEN_URI}
+
 keycloak:
   admin:
-    base-url: ${KEYCLOAK_ADMIN_BASE_URL:http://localhost:8081}
+    base-url: ${KEYCLOAK_ADMIN_BASE_URL}
     realm: ${KEYCLOAK_ADMIN_REALM:hrms}
     client-id: ${KEYCLOAK_SERVICE_CLIENT_ID}
     client-secret: ${KEYCLOAK_SERVICE_CLIENT_SECRET}
