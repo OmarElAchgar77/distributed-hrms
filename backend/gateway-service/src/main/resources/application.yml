@@ -1,0 +1,54 @@
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # Rate limiter appliqué à toutes les routes
+          default-filters:
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@userKeyResolver}"
+                redis-rate-limiter.replenishRate: 10
+                redis-rate-limiter.burstCapacity: 20
+                redis-rate-limiter.requestedTokens: 1
+
+          routes:
+            - id: payroll-service
+              uri: lb://PAYROLL-SERVICE
+              predicates:
+                - Path=/api/salaries/**,/api/payrolls/**,/api/payslips/**,/api/employees/*/payslips
+
+            - id: employee-service
+              uri: lb://EMPLOYEE-SERVICE
+              predicates:
+                - Path=/api/employees/**,/api/departments/**,/api/positions/**,/api/contracts/**,/api/documents/**
+
+            - id: leave-service
+              uri: lb://LEAVE-SERVICE
+              predicates:
+                - Path=/api/leaves/**,/api/leave-balances/**,/api/attendance/**,/api/absences/**
+
+            - id: notification-service
+              uri: lb://NOTIFICATION-SERVICE
+              predicates:
+                - Path=/api/notifications/**
+
+            - id: recruitment-service
+              uri: lb://RECRUITMENT-SERVICE
+              predicates:
+                - Path=/api/job-offers/**,/api/candidates/**,/api/applications/**,/api/interviews/**,/api/proposals/**,/api/onboarding/**
+
+  data:
+    redis:
+      host: ${SPRING_REDIS_HOST}
+      port: ${REDIS_PORT}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+  endpoint:
+    health:
+      show-details: always
