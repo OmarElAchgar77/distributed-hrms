@@ -5,10 +5,9 @@ server:
 spring:
   application:
     name: payroll-service
-  datasource:
-    url: ${PAYROLL_DB_URL:jdbc:postgresql://localhost:5432/hrms_payroll}
-    username: ${PAYROLL_DB_USER:payroll_user}
-    password: ${PAYROLL_DB_PASSWORD:change-me}
+    url: ${PAYROLL_DB_URL}
+    username: ${PAYROLL_DB_USER}
+    password: ${PAYROLL_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
   jpa:
     open-in-view: false
