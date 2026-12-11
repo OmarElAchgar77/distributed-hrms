@@ -1,4 +1,26 @@
 services:
+  gateway-service:
+    build:
+      context: ../../backend/gateway-service
+      dockerfile: Dockerfile
+    container_name: hrms-gateway-service
+    restart: unless-stopped
+    ports:
+      - "8888:8888"
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      SPRING_REDIS_HOST: redis
+      REDIS_PORT: 6379
+      KEYCLOAK_ISSUER_URI: http://localhost:8081/realms/hrms
+      KEYCLOAK_JWK_URI: http://keycloak:8080/realms/hrms/protocol/openid-connect/certs
+    depends_on:
+      redis:
+        condition: service_started
+      eureka-server:
+        condition: service_started
+    networks:
+      - hrms-network
+
   leave-service:
     build:
       context: ../../backend/leave-service
@@ -16,7 +38,7 @@ services:
       SPRING_REDIS_HOST: redis
       KEYCLOAK_ISSUER_URI: http://localhost:8081/realms/hrms
       KEYCLOAK_JWK_URI: http://keycloak:8080/realms/hrms/protocol/openid-connect/certs
-
+      EMPLOYEE_SERVICE_URL: http://employee-service:8080
     depends_on:
       mysql:
         condition: service_healthy
@@ -69,22 +91,102 @@ services:
     ports:
       - "8083:8083"
     environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/hrms_recruitment?useSSL=false&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: ${RECRUITMENT_DB_USER}
       SPRING_DATASOURCE_PASSWORD: ${RECRUITMENT_DB_PASSWORD}
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       KEYCLOAK_ISSUER_URI: http://localhost:8081/realms/hrms
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/hrms/protocol/openid-connect/certs
+      KEYCLOAK_JWK_URI: http://keycloak:8080/realms/hrms/protocol/openid-connect/certs
+      KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/hrms/protocol/openid-connect/token
       UPLOAD_DIR: /app/uploads
     volumes:
       - recruitment_uploads:/app/uploads
     depends_on:
+      eureka-server:
+        condition: service_started
       mysql:
         condition: service_healthy
       kafka:
         condition: service_started
     networks:
       - hrms-network
+
+  payroll-service:
+    build:
+      context: ../../backend/payroll-service
+      dockerfile: Dockerfile
+    container_name: hrms-payroll-service
+    restart: unless-stopped
+    ports:
+      - "8084:8084"
+    environment:
+      PAYROLL_SERVER_PORT: 8084
+      PAYROLL_DB_URL: jdbc:postgresql://postgres:5432/hrms_payroll
+      PAYROLL_DB_USER: ${PAYROLL_DB_USER}
+      PAYROLL_DB_PASSWORD: ${PAYROLL_DB_PASSWORD}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      PAYROLL_KAFKA_CONSUMER_GROUP: payroll-service
+      PAYROLL_EVENTS_TOPIC: hrms.payroll.events
+      LEAVE_EVENTS_TOPIC: hrms.leave.events
+      ATTENDANCE_EVENTS_TOPIC: hrms.attendance.events
+      PAYROLL_OUTBOX_POLL_INTERVAL: 1000
+      EMPLOYEE_SERVICE_BASE_URL: http://employee-service:8080
+      EMPLOYEE_SERVICE_CONNECT_TIMEOUT: 3s
+      EMPLOYEE_SERVICE_READ_TIMEOUT: 10s
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      KEYCLOAK_ISSUER_URI: http://localhost:8081/realms/hrms
+      KEYCLOAK_JWK_URI: http://keycloak:8080/realms/hrms/protocol/openid-connect/certs
+      KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/hrms/protocol/openid-connect/token
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/hrms/protocol/openid-connect/certs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      eureka-server:
+        condition: service_started
+    networks:
+      - hrms-network
+
+  employee-service:
+    build:
+      context: ../../backend/employee-service
+      dockerfile: Dockerfile
+    container_name: hrms-employee-service
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      KEYCLOAK_ADMIN_BASE_URL: http://keycloak:8080
+      KEYCLOAK_ADMIN_REALM: hrms
+      KEYCLOAK_SERVICE_CLIENT_ID: ${KEYCLOAK_SERVICE_CLIENT_ID}
+      KEYCLOAK_SERVICE_CLIENT_SECRET: ${KEYCLOAK_SERVICE_CLIENT_SECRET}
+      EMPLOYEE_SERVER_PORT: 8080
+      EMPLOYEE_DB_URL: jdbc:postgresql://postgres:5432/hrms_employee
+      EMPLOYEE_DB_USER: ${EMPLOYEE_DB_USER}
+      EMPLOYEE_DB_PASSWORD: ${EMPLOYEE_DB_PASSWORD}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      EMPLOYEE_KAFKA_CONSUMER_GROUP: employee-service
+      EMPLOYEE_EVENTS_TOPIC: hrms.employee.events
+      LEAVE_EVENTS_TOPIC: hrms.leave.events
+      ATTENDANCE_EVENTS_TOPIC: hrms.attendance.events
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      KEYCLOAK_ISSUER_URI: http://localhost:8081/realms/hrms
+      KEYCLOAK_JWK_URI: http://keycloak:8080/realms/hrms/protocol/openid-connect/certs
+      KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/hrms/protocol/openid-connect/token
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/hrms/protocol/openid-connect/certs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      eureka-server:
+        condition: service_started
+    networks:
+      - hrms-network
+
 
   eureka-server:
     build: ../../backend/discovery-service

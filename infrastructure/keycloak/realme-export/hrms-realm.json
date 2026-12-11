@@ -494,6 +494,9 @@
     "createdTimestamp" : 1796248681330,
     "totp" : false,
     "serviceAccountClientId" : "employee-service-client",
+    "clientRoles" : {
+      "realm-management" : [ "realm-admin" ]
+    },
     "credentials" : [ { "type" : "password", "value" : "Test123!", "temporary" : false } ],
     "disableableCredentialTypes" : [ ],
     "requiredActions" : [ ],
