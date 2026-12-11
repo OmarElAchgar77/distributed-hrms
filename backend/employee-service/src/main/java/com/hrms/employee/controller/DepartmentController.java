@@ -1,6 +1,5 @@
 package com.hrms.employee.controller;
 
-import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 
 import java.util.List;
 
@@ -45,7 +44,6 @@ public class DepartmentController {
                 .body(employeeService.createDepartment(request));
     }
 
-    @SecurityRequirements
     @GetMapping
     public ResponseEntity<List<DepartmentResponse>> getDepartments() {
 
