@@ -177,7 +177,7 @@ Même URL, Body :
 | `client_id` | `leave-service-client` |
 | `client_secret` | `dev-secret-leave` |
 
-Secrets de dev : `dev-secret-employee`, `dev-secret-leave`, `dev-secret-payroll`, `dev-secret-recruitment`.
+Secrets de dev : `dev-secret-employee` ,`dev-secret-notification`, `dev-secret-leave`, `dev-secret-payroll`, `dev-secret-recruitment`.
 
 ## 9. Codes d'erreur
 

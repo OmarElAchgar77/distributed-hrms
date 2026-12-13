@@ -70,6 +70,7 @@ services:
       KEYCLOAK_JWK_URI: http://keycloak:8080/realms/hrms/protocol/openid-connect/certs
       KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/hrms/protocol/openid-connect/token
       EMPLOYEE_SERVICE_URL: http://employee-service:8080
+      KEYCLOAK_SERVICE_NOTIFICATION_SECRET: ${KEYCLOAK_SERVICE_NOTIFICATION_SECRET}
 
     depends_on:
       mysql:
