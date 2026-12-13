@@ -65,6 +65,8 @@ public class EmployeeClientService {
     }
 
     private EmployeeResponseDto employeeFallback(Throwable ex) {
+
+        log.error("Employee call failed", ex);
         throw new ServiceUnavailableException(
                 "Employee Service is temporarily unavailable"
         );
